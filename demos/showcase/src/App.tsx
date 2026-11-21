@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom"
+import { HashRouter, Route, Routes } from "react-router-dom"
 import { FullFeaturesDemo } from "./FullFeaturesDemo.tsx"
 import { CrossFaderDemo } from "./CrossFaderDemo.tsx"
 import { StreamingDemo } from "./StreamingDemo.tsx"
@@ -9,7 +9,7 @@ import DemoPicker from "./DemoPicker.tsx"
 function App() {
     return (
         <div className="p-8 size-full bg-gradient-to-br start-blue-500 from-gray-100 to-blue-100">
-            <BrowserRouter>
+            <HashRouter>
                 <Routes>
                     <Route index path="/" element={<DemoPicker />} />
                     <Route path="crossFader" element={<CrossFaderDemo />} />
@@ -18,7 +18,7 @@ function App() {
                     <Route path="declarative" element={<DeclarativeDemo />} />
                     <Route path="debugging" element={<DebuggingRoute />} />
                 </Routes>
-            </BrowserRouter>
+            </HashRouter>
         </div>
     )
 }

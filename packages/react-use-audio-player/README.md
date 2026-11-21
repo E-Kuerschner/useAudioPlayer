@@ -1,6 +1,6 @@
 # react-use-audio-player
 
-A custom React hook for keeping state in sync with audio. Built on top of the reliable [howler.js](https://howlerjs.com/) package.
+A custom React hook for keeping state in sync with audio. Powered by a small, dependency-free engine built on the native [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), with an HTML5 `<audio>` backend for streaming.
 
 ![Version](https://img.shields.io/npm/v/react-use-audio-player)
 ![CI](https://github.com/E-Kuerschner/useAudioPlayer/actions/workflows/CI.yml/badge.svg)
@@ -174,13 +174,14 @@ function App() {
 ## _AudioPlayer_ Interface
 
 An _AudioPlayer_ is the object returned from both [`useAudioPlayer`](#useaudioplayer) and [useAudioPlayerContext](#useaudioplayercontext--audioplayerprovider).
-It contains the current state of the audio, an API for controlling it, as well as an escape hatch for accessing the underlying Howl object for when it is needed.
+It contains the current state of the audio, an API for controlling it, as well as an escape hatch for accessing the underlying [`AudioSound`](#recipe-audiosound-escape-hatch) object for when it is needed.
 
 ### State
 
 Use these properties to build a UI that stays in sync with your audio.
 
-- **src** `string` The src of the current file loaded into the player
+- **src** `string | null` The src of the current file loaded into the player
+- **player** `AudioSound | null` The underlying sound. See the [escape hatch](#recipe-audiosound-escape-hatch) recipe
 - **isUnloaded** `boolean` Indicates whether the audio is in an unloaded state.
 - **isLoading** `boolean` Indicates whether the audio is currently loading.
 - **isReady** `boolean` Indicates whether the audio is loaded and ready to play.
@@ -192,21 +193,21 @@ Use these properties to build a UI that stays in sync with your audio.
 - **isMuted** `boolean` Indicates whether the audio is currently muted.
 - **rate** `number` The playback rate of the audio. A value of 1 indicates normal playback speed.
 - **isLooping** `boolean` Indicates whether the audio is set to loop after reaching its end.
-- **error** `string | null` An error message, if an issue occurred with the audio.
+- **error** `string | undefined` An error message, if an issue occurred with the audio.
 
 ### Audio Controls API
 
 The following methods can be used to manipulate the audio and my trigger a rerender of your component if it causes any of the state above to change.
 
 - **load** `(...args: LoadParams) => void` Loads a new audio file into the player. For load options and behavior see the **Load Params** section further up.
-- **unload** `() => void` Stops the current audio if it's playing and deletes the resource from internal cache and references
+- **cleanup** `() => void` Stops the current audio if it's playing, unloads it and resets the state
 - **seek** `(position: number) => void` Moves the audio playhead to the specified position in seconds.
 - **getPosition** `() => number` Returns the current position of the audio playhead in seconds.
 - **play** `() => void` Begins or resumes playback of the audio.
 - **pause** `() => void` Pauses the audio at its current playhead.
 - **togglePlayPause** `() => void` Toggles between playing and pausing the audio.
 - **stop** `() => void` Stops the audio and resets the playhead to the beginning (position 0).
-- **setVolume** `(volume: number) => void` Sets the volume of the audio. Accepts a float between 0.1 and 1, where 1 is full volume.
+- **setVolume** `(volume: number) => void` Sets the volume of the audio. Accepts a float between 0 and 1, where 1 is full volume. Cancels a running fade.
 - **mute** `() => void` Mutes the audio.
 - **unmute** `() => void` Unmutes the audio.
 - **toggleMute** `() => void` Toggles between muted and unmuted states.
@@ -214,7 +215,7 @@ The following methods can be used to manipulate the audio and my trigger a reren
 - **loopOn** `() => void` Enables looping of the audio upon completion.
 - **loopOff** `() => void` Disables looping; the audio will stop upon completion.
 - **toggleLoop** `() => void` Toggles between looping and non-looping behaviors.
-- **fade** `(startVol: number, endVol: number, durationMs: number) => void` Fades the audio volume between a starting volume (startVol) and an ending volume (endVol) over the specified duration (durationMs) in milliseconds.
+- **fade** `(startVol: number, endVol: number, durationMs: number) => void` Fades the audio volume between a starting volume (startVol) and an ending volume (endVol) over the specified duration (durationMs) in milliseconds. Pausing or stopping ends the fade at its target volume.
 
 ---
 
@@ -235,8 +236,8 @@ type LoadParams = [src: string, options?: AudioLoadOptions]
 
 - **autoplay** `boolean` Defaults to `false`. Sets if the sound will automatically begin playing after load)
 - **loop** `boolean` Defaults to `false`. sets whether the sound should loop after it finishes playing
-- **format** `string` Sets the audio format if the URI does not contain an extension (e.g., 'mp3', 'wav')
-- **html5** `boolean` Defaults to `false`. Forces the use of HTML5 audio instead of the Web Audio API
+- **format** `string` A format hint (e.g., 'mp3', 'wav') used to check codec support when the URI does not contain an extension. Optional: extension-less sources are passed to the browser to sniff
+- **html5** `boolean` Defaults to `false`. Plays through an HTML5 `<audio>` element instead of the Web Audio API. Required for streams
 - **initialVolume** `number` Defaults to `1`. Sets the initial volume level once the sound loads (range: 0 to 1.0)
 - **initialMute** `boolean` Defaults to `false`. Sets whether the sound should be muted initially
 - **initialRate** `number` Defaults to `1`. Sets the initial playback rate once the sound loads
@@ -244,7 +245,7 @@ type LoadParams = [src: string, options?: AudioLoadOptions]
 - **onstop** `() => void` callback executed when audio is stopped
 - **onpause** `() => void` callback executed when audio is paused
 - **onload** `() => void` callback executed when audio finishes loading
-- **onend** `() => void` callback executed when audio has reached its end
+- **onend** `() => void` callback executed when audio has reached its end (on every iteration when looping)
 
 ```tsx
 // example loading from useAudioPlayer directly
@@ -333,40 +334,49 @@ function useAudioTime() {
 }
 ```
 
+### Gotcha: Autoplay
+
+Browsers do not allow audio to start until the user has interacted with the page (a click, tap or key press).
+If `play()` is called (or `autoplay` is set) before that happens, playback is deferred and starts automatically on the user's first interaction;
+`isPlaying` stays `false` until audio is actually playing.
+
 ### Gotcha: Streaming audio
 
-To stream or play large audio files, the audio player must be forced to use an HTML5 `<audio>` as opposed to the Web Audio API which is Howler's default.
-This is mainly because the Web Audio API must download the entirety of the sound it can play anything.
-
-Also, if your sound _src_ string does not contain an extension (like if you are fetching a stream from an API), be sure to set it with the `format` option of the `#load` function.
-
-More information in this Howler [thread](https://github.com/goldfire/howler.js/issues/378)
+By default audio is played through the Web Audio API, which must download and decode the entire file before anything can play.
+To stream, or to start large files quickly, set `html5: true` so an HTML5 `<audio>` element is used instead.
+Live streams report a `duration` of `Infinity` and cannot be seeked.
 
 ```tsx
 const { load } = useAudioPlayer()
 
 load("https://stream.toohotradio.net/128", {
     autoplay: true,
-    html5: true,
-    format: "mp3"
+    html5: true
 })
 ```
 
-### Recipe: Howl escape hatch
+Cross-origin files played through the Web Audio API (the default) must be served with CORS headers. HTML5 audio has no such requirement.
 
-The goal of this hook was always to provide an idiomatic _React_ way of maintaining state synced to an audio file.
-To remain focused on that goal, not every Howler API has been supported completely (spatial and sprite features for example).
+### Recipe: AudioSound escape hatch
 
-If you believe this package should support these features please feel free to open a feature request in GitHub with your justification. I am always happy to discuss and collaborate.
-
-For anything that this package does not support, an _escape hatch_ is available via the `player` object returned from the hook. The player is the underlying `Howl` instance that is being managed by the hook.
-
-Be warned that certain operations performed directly through the `Howl` API may cause the state to desynchronize from the audio.
+For anything the hook does not cover, the `player` field exposes the underlying `AudioSound`.
+Every change made through it is broadcast as an event, so the hook's state stays in sync.
 
 ```tsx
-const { player } = useAudioPlayer()
+const { player } = useAudioPlayer("/mySong.wav")
 
-player.once("seek", () => {
-    console.log("I just seeked!")
-})
+useEffect(() => {
+    if (!player) return
+    // `on` and `once` return an unsubscribe function
+    return player.on("seek", (position) => {
+        console.log(`I just seeked to ${position}s`)
+    })
+}, [player])
 ```
+
+**State:** `state` (`"unloaded" | "loading" | "loaded"`), `isPlaying`, `position`, `duration`, `volume` (interpolated during a fade), `rate`, `muted`, `loop`, `src`, `engineKind` (`"webaudio" | "html5"`)
+
+**Methods:** `play()`, `pause()`, `stop()`, `seek(seconds)`, `setVolume(v)`, `setRate(r)`, `setMuted(b)`, `setLoop(b)`, `fade(from, to, ms)`, `unload()`, `on(event, fn)`, `once(event, fn)`, `off(event?, fn?)`
+
+**Events:** `load`, `loaderror(error)`, `play`, `playerror(error)`, `pause`, `stop`, `end`, `seek(position)`, `volume(volume)`, `rate(rate)`, `mute(muted)`, `loop(loop)`, `fade(volume)`, `unload`.
+Errors are `AudioError` instances (exported from the package) with the original failure available as `error.cause`.

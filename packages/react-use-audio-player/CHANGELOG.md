@@ -2,6 +2,41 @@
 
 All notable changes made to this project from v3.0.0 and up will be documented in this file. This project uses semver standards.
 
+## 5.0.0 (unreleased)
+
+Version 5 replaces howler.js with a purpose-built engine on the native Web Audio API.
+The package now has **zero runtime dependencies**. The hook's state and controls are unchanged.
+
+### Breaking 💣
+
+- `howler` is no longer a dependency. The `player` escape hatch is now an `AudioSound` instead of a `Howl`
+  - modern API: getters (`state`, `isPlaying`, `position`, `volume`, ...) and methods (`play`, `seek`, `setVolume`, `setLoop`, ...) instead of Howler's overloaded getter/setter methods
+  - `on`/`once`/`off` still work; `on`/`once` return an unsubscribe function, and listeners receive useful values (e.g. `seek` receives the position, `loaderror` receives an `AudioError`) instead of Howler sound ids
+- Built for ES2020 (previously ES6)
+- After a load error the player reports `isUnloaded: true` instead of being stuck in `isLoading: true`
+- When autoplay is blocked by the browser, HTML5 playback is deferred until the user's first interaction (matching Web Audio) rather than setting `error`
+
+### New Features 🚀
+
+- Changes made through `player` are always broadcast, so the hook's state can no longer desynchronize
+- HTML5 audio paused or resumed outside the app (OS media controls, headphones unplugged) now updates `isPlaying`
+- Controls returned from the hook have stable identities across renders
+- Decoded audio is shared and reference counted; pending downloads are aborted when no longer needed
+- Fades continue (instead of being cancelled) while muted
+- Extension-less sources no longer require `format`
+- `AudioError`, `AudioSound` and related types are exported
+
+### Fixes 🐛
+
+- `initialRate` is applied to HTML5 audio (it was reset when the element loaded)
+- `cleanup()` resets the state, as documented
+- Unloading one player no longer removes event listeners belonging to another player sharing the same src
+- Components only rerender when the snapshot actually changes
+
+### Other
+
+- Cypress integration tests replaced with Vitest browser-mode tests run in headless Chromium (`yarn workspace react-use-audio-player test`)
+
 ## 4.0.2 (2025-03-16)
 
 ### Fixes 🐛

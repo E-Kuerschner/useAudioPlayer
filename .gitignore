@@ -15,5 +15,5 @@ dist
 !.yarn/sdks
 !.yarn/versions
 
-packages/react-use-audio-player/test/cypress/videos
-packages/react-use-audio-player/test/cypress/screenshots
+**/.vitest/attachments
+**/__screenshots__

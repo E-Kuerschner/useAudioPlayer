@@ -30,6 +30,18 @@ This feature is only available on newer releases which is why it is important to
 4. `corepack enable`
 5. `yarn install`
 
+## Testing
+
+The package is tested in a real browser (headless Chromium) with [Vitest browser mode](https://vitest.dev/guide/browser/), so the actual Web Audio API and `<audio>` element are exercised without needing a demo app.
+
+1. `yarn workspace react-use-audio-player playwright install chromium` (first time only)
+2. `yarn workspace react-use-audio-player test` (or `test-watch`)
+
+## Demo site
+
+The [showcase](demos/showcase) app is an interactive demo that is built as a static site and deployed to GitHub Pages on every push to `main`.
+Run it locally with `yarn g:build-package && yarn workspace showcase start`.
+
 ## Examples
 
 You can view example applications using the package in the [demos](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/demos) directory. 

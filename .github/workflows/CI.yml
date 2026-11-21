@@ -28,7 +28,7 @@ jobs:
       - name: Typecheck
         run: yarn lint-all
 
-  cypress:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -42,11 +42,7 @@ jobs:
         run: corepack enable
       - name: Install Deps
         run: yarn install
-      - name: Build package
-        run: yarn g:build-package
-      - name: Cypress run
-        uses: cypress-io/github-action@v6
-        with:
-          working-directory: packages/react-use-audio-player
-          start: yarn demo:global-audio:start
-          wait-on: http://localhost:1234/
+      - name: Install Chromium
+        run: yarn workspace react-use-audio-player playwright install --with-deps chromium
+      - name: Run browser tests
+        run: yarn workspace react-use-audio-player test

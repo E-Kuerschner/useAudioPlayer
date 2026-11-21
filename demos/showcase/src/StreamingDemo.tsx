@@ -2,15 +2,13 @@ import { useAudioPlayer } from "react-use-audio-player"
 import { useEffect } from "react"
 import { PlaybackControls } from "@/PlaybackControls.tsx"
 import { Link } from "react-router-dom"
+import { STREAM_URL } from "@/tracks.ts"
 
 export function StreamingDemo() {
     const { load, ...player } = useAudioPlayer()
 
     useEffect(() => {
-        load("http://mp3-128.streamthejazzgroove.com", {
-            html5: true,
-            format: "mp3"
-        })
+        load(STREAM_URL, { html5: true })
     }, [load])
 
     return (

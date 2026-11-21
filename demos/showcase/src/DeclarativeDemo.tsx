@@ -3,14 +3,8 @@ import { useAudioPlayer } from "react-use-audio-player"
 import { Link } from "react-router-dom"
 import { Player } from "@/Player.tsx"
 import { TrackSelect } from "@/TrackSelect.tsx"
+import { tracks } from "@/tracks.ts"
 
-const tracks = [
-    "/ch_tunes - baby_seal.wav",
-    "/ch_tunes - jam_2.wav",
-    "/ch_tunes - jam_4.wav",
-    "/ch_tunes - jam_8.wav",
-    "/ch_tunes - jam_10.wav"
-]
 
 export function DeclarativeDemo() {
     const [track, setTrack] = useState(tracks[0])

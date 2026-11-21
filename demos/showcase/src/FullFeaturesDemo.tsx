@@ -9,15 +9,10 @@ import { PlaybackRateControl } from "./PlaybackRateControl"
 import { TrackSelect } from "./TrackSelect"
 import { Link } from "react-router-dom"
 import { Player } from "@/Player.tsx"
+import { asset, tracks as demoTracks } from "@/tracks.ts"
 
-const tracks = [
-    "/ch_tunes - baby_seal.wav",
-    "/ch_tunes - jam_2.wav",
-    "/ch_tunes - jam_4.wav",
-    "/ch_tunes - jam_8.wav",
-    "/ch_tunes - jam_10.wav",
-    "/does_not_exist.wav"
-]
+// the last entry deliberately fails to demonstrate error handling
+const tracks = [...demoTracks, asset("does_not_exist.m4a")]
 
 export function FullFeaturesDemo() {
     // initial state for loading sounds

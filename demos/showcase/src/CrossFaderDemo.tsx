@@ -3,6 +3,7 @@ import { useAudioPlayer } from "react-use-audio-player"
 import { Link } from "react-router-dom"
 import { VolumeControl } from "@/VolumeControl.tsx"
 import { PlaybackControls } from "@/PlaybackControls.tsx"
+import { asset } from "@/tracks.ts"
 
 export function CrossFaderDemo() {
     const [xFadeValue, setXFadeValue] = useState(50)
@@ -10,11 +11,11 @@ export function CrossFaderDemo() {
     const { load: loadSound2, ...song2 } = useAudioPlayer()
 
     useEffect(() => {
-        loadSound1("/ch_tunes - jam_4.wav", {
+        loadSound1(asset("jam_4.m4a"), {
             autoplay: false,
             initialVolume: 0.5
         })
-        loadSound2("/ch_tunes - baby_seal.wav", {
+        loadSound2(asset("baby_seal.m4a"), {
             autoplay: false,
             initialVolume: 0.5
         })
