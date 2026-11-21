@@ -55,7 +55,12 @@ export interface AudioLoadOptions {
     format?: string
     /** When true, the audio will begin playback immediately after loading */
     autoplay?: boolean
-    /** When true, an HTML5 audio element is used instead of the Web Audio API. Required for streaming and recommended for very large files */
+    /**
+     * When true, audio starts playing while it downloads instead of being fully downloaded and decoded first.
+     * Required for live streams and recommended for long files. Either way, audio plays through the Web Audio API
+     */
+    stream?: boolean
+    /** @deprecated Use `stream` instead. Kept for compatibility with v4 */
     html5?: boolean
     /** Callback that will be triggered when the audio is stopped */
     onstop?: () => void | undefined

@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest"
 
 import { canPlayFormat, resolveFormat } from "../src/engine/codecs"
 import { EventEmitter } from "../src/engine/EventEmitter"
+import { MediaElementEngine } from "../src/engine/MediaElementEngine"
 import { PlayheadClock } from "../src/engine/PlayheadClock"
+import { createToneUrl } from "./fixtures"
 
 describe("PlayheadClock", () => {
     const setup = () => {
@@ -119,5 +121,25 @@ describe("codecs", () => {
         expect(canPlayFormat("wav")).toBe(true)
         expect(canPlayFormat(null)).toBe(true)
         expect(canPlayFormat("totally-unknown")).toBe(true)
+    })
+})
+
+describe("MediaElementEngine", () => {
+    it("routes same-origin streams through the Web Audio graph", async () => {
+        const noop = () => {}
+        const engine = new MediaElementEngine(
+            createToneUrl(1),
+            { volume: 1, muted: false, rate: 1, loop: false },
+            {
+                onEnded: noop,
+                onLoopBoundary: noop,
+                onExternalPause: noop,
+                onExternalPlay: noop,
+                onMediaError: noop
+            }
+        )
+        await engine.load()
+        expect(engine.isRoutedThroughWebAudio).toBe(true)
+        engine.dispose()
     })
 })

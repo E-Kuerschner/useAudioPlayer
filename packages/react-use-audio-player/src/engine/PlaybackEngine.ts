@@ -1,4 +1,9 @@
-export type PlaybackEngineKind = "webaudio" | "html5"
+/**
+ * How audio is fed into the Web Audio graph:
+ *  - `buffer`: downloaded and decoded up front, then played from memory (sample accurate, gapless loops)
+ *  - `stream`: decoded progressively by a media element while it downloads (live streams, long files)
+ */
+export type PlaybackEngineKind = "buffer" | "stream"
 
 /** Settings which an engine must honor whether or not its media has loaded yet */
 export interface EngineSettings {

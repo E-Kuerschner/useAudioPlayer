@@ -28,14 +28,14 @@ async function renderPlayer() {
     return hook
 }
 
-describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
+describe.each(ENGINES)("useAudioPlayer with $name", ({ stream }) => {
     it("transitions from unloaded to loading to ready and reports duration", async () => {
         const onload = vi.fn()
         const { result, act } = await renderPlayer()
         expect(result.current.isUnloaded).toBe(true)
 
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, onload })
+            result.current.load(createToneUrl(LONG), { stream, onload })
         )
         expect(result.current.isLoading).toBe(true)
 
@@ -46,7 +46,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         expect(result.current.duration).toBeCloseTo(LONG, 1)
         expect(onload).toHaveBeenCalledOnce()
         expect(result.current.player?.engineKind).toBe(
-            html5 ? "html5" : "webaudio"
+            stream ? "stream" : "buffer"
         )
     })
 
@@ -54,7 +54,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(LONG), {
-                html5,
+                stream,
                 initialVolume: 0.3,
                 initialMute: true,
                 initialRate: 1.5,
@@ -74,7 +74,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(LONG), {
-                html5,
+                stream,
                 autoplay: true,
                 onplay
             })
@@ -88,7 +88,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
     it("plays when play() is called before the audio has loaded", async () => {
         const { result, act } = await renderPlayer()
         await act(() => {
-            result.current.load(createToneUrl(LONG), { html5 })
+            result.current.load(createToneUrl(LONG), { stream })
             result.current.play()
         })
         await expect.poll(() => result.current.isPlaying).toBe(true)
@@ -98,7 +98,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const onpause = vi.fn()
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, onpause })
+            result.current.load(createToneUrl(LONG), { stream, onpause })
         )
         await expect.poll(() => result.current.isReady).toBe(true)
 
@@ -130,7 +130,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const onplay = vi.fn()
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, onplay })
+            result.current.load(createToneUrl(LONG), { stream, onplay })
         )
         await expect.poll(() => result.current.isReady).toBe(true)
 
@@ -149,7 +149,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(LONG), {
-                html5,
+                stream,
                 autoplay: true,
                 onstop
             })
@@ -167,7 +167,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
 
     it("seeks while paused and while playing", async () => {
         const { result, act } = await renderPlayer()
-        await act(() => result.current.load(createToneUrl(LONG), { html5 }))
+        await act(() => result.current.load(createToneUrl(LONG), { stream }))
         await expect.poll(() => result.current.isReady).toBe(true)
 
         const seekListener = vi.fn()
@@ -191,7 +191,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
 
     it("changes volume, rate, mute and loop", async () => {
         const { result, act } = await renderPlayer()
-        await act(() => result.current.load(createToneUrl(LONG), { html5 }))
+        await act(() => result.current.load(createToneUrl(LONG), { stream }))
         await expect.poll(() => result.current.isReady).toBe(true)
 
         await act(() => result.current.setVolume(0.25))
@@ -225,7 +225,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(LONG), {
-                html5,
+                stream,
                 initialRate: 2,
                 autoplay: true
             })
@@ -244,7 +244,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(SHORT), {
-                html5,
+                stream,
                 autoplay: true,
                 onend
             })
@@ -262,7 +262,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         const { result, act } = await renderPlayer()
         await act(() =>
             result.current.load(createToneUrl(SHORT), {
-                html5,
+                stream,
                 autoplay: true,
                 loop: true,
                 onend
@@ -283,7 +283,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
     it("fades the volume", async () => {
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, autoplay: true })
+            result.current.load(createToneUrl(LONG), { stream, autoplay: true })
         )
         await expect.poll(() => result.current.isPlaying).toBe(true)
 
@@ -303,7 +303,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
     it("ends a running fade at its target volume when paused", async () => {
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, autoplay: true })
+            result.current.load(createToneUrl(LONG), { stream, autoplay: true })
         )
         await expect.poll(() => result.current.isPlaying).toBe(true)
 
@@ -317,7 +317,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         vi.spyOn(console, "error").mockImplementation(() => {})
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load("/definitely-not-here.wav", { html5 })
+            result.current.load("/definitely-not-here.wav", { stream })
         )
 
         await expect.poll(() => result.current.error).toBe(
@@ -327,7 +327,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         expect(result.current.isReady).toBe(false)
 
         // loading another sound clears the error
-        await act(() => result.current.load(createToneUrl(LONG), { html5 }))
+        await act(() => result.current.load(createToneUrl(LONG), { stream }))
         expect(result.current.error).toBeUndefined()
         await expect.poll(() => result.current.isReady).toBe(true)
         vi.restoreAllMocks()
@@ -336,7 +336,7 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
     it("cleanup unloads the sound and resets state", async () => {
         const { result, act } = await renderPlayer()
         await act(() =>
-            result.current.load(createToneUrl(LONG), { html5, autoplay: true })
+            result.current.load(createToneUrl(LONG), { stream, autoplay: true })
         )
         await expect.poll(() => result.current.isPlaying).toBe(true)
         const sound = result.current.player
@@ -349,6 +349,12 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ html5 }) => {
         expect(result.current.player).toBeNull()
         expect(result.current.src).toBeNull()
     })
+})
+
+it("treats the deprecated html5 option as stream", async () => {
+    const { result, act } = await renderPlayer()
+    await act(() => result.current.load(createToneUrl(LONG), { html5: true }))
+    expect(result.current.player?.engineKind).toBe("stream")
 })
 
 describe("useAudioPlayer (declarative src)", () => {

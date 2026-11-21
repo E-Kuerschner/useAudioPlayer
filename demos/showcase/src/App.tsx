@@ -1,25 +1,25 @@
-import { HashRouter, Route, Routes } from "react-router-dom"
-import { FullFeaturesDemo } from "./FullFeaturesDemo.tsx"
-import { CrossFaderDemo } from "./CrossFaderDemo.tsx"
-import { StreamingDemo } from "./StreamingDemo.tsx"
-import { DeclarativeDemo } from "./DeclarativeDemo.tsx"
-import { DebuggingRoute } from "./DebuggingRoute.tsx"
-import DemoPicker from "./DemoPicker.tsx"
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom"
+import { SiteShell } from "@/components/site/SiteShell"
+import { Home } from "@/demos/Home"
+import { PlaygroundDemo } from "@/demos/PlaygroundDemo"
+import { DeclarativeDemo } from "@/demos/DeclarativeDemo"
+import { CrossfaderDemo } from "@/demos/CrossfaderDemo"
+import { StreamingDemo } from "@/demos/StreamingDemo"
 
 function App() {
     return (
-        <div className="p-8 size-full bg-gradient-to-br start-blue-500 from-gray-100 to-blue-100">
-            <HashRouter>
+        <HashRouter>
+            <SiteShell>
                 <Routes>
-                    <Route index path="/" element={<DemoPicker />} />
-                    <Route path="crossFader" element={<CrossFaderDemo />} />
-                    <Route path="streaming" element={<StreamingDemo />} />
-                    <Route path="fullFeatures" element={<FullFeaturesDemo />} />
+                    <Route index element={<Home />} />
+                    <Route path="playground" element={<PlaygroundDemo />} />
                     <Route path="declarative" element={<DeclarativeDemo />} />
-                    <Route path="debugging" element={<DebuggingRoute />} />
+                    <Route path="crossfader" element={<CrossfaderDemo />} />
+                    <Route path="streaming" element={<StreamingDemo />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-            </HashRouter>
-        </div>
+            </SiteShell>
+        </HashRouter>
     )
 }
 

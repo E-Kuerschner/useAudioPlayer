@@ -2,7 +2,7 @@ import { userEvent } from "vitest/browser"
 
 /**
  * Generates a mono 16-bit PCM WAV containing a sine tone and returns a Blob URL for it.
- * Blob URLs work with both fetch (Web Audio) and <audio> (html5), so tests need no server fixtures.
+ * Blob URLs work with both fetch (buffer engine) and <audio> (stream engine), so tests need no server fixtures.
  */
 export function createToneUrl(seconds: number, frequency = 440): string {
     const sampleRate = 22050
@@ -53,6 +53,6 @@ export const sleep = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 export const ENGINES = [
-    { name: "Web Audio", html5: false },
-    { name: "HTML5 audio", html5: true }
+    { name: "buffered audio", stream: false },
+    { name: "streamed audio", stream: true }
 ] as const

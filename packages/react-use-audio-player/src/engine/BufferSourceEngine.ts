@@ -1,6 +1,7 @@
 import { audioBufferRegistry } from "./AudioBufferRegistry"
 import { audioContextManager } from "./AudioContextManager"
 import { clamp } from "./environment"
+import { OutputChain } from "./OutputChain"
 import { PlayheadClock } from "./PlayheadClock"
 import type {
     EngineSettings,
@@ -12,21 +13,20 @@ import type {
 const LOOP_BOUNDARY_TOLERANCE_S = 0.05
 
 /**
- * Plays fully decoded audio through the Web Audio API.
+ * Downloads and decodes the whole file, then plays it from memory with an AudioBufferSourceNode.
+ * Playback is sample accurate and loops are gapless, but nothing plays until the file has decoded.
  *
- * Graph: AudioBufferSourceNode -> GainNode (volume) -> GainNode (mute) -> destination
+ * Graph: AudioBufferSourceNode -> OutputChain
  *
  * Source nodes are single-use, so a new one is created every time playback (re)starts.
- * Keeping volume and mute on separate gain nodes lets fades continue untouched while muted.
  */
-export class WebAudioEngine implements PlaybackEngine {
-    public readonly kind = "webaudio"
+export class BufferSourceEngine implements PlaybackEngine {
+    public readonly kind = "buffer"
 
     private context: AudioContext | null = null
     private buffer: AudioBuffer | null = null
     private source: AudioBufferSourceNode | null = null
-    private volumeNode: GainNode | null = null
-    private muteNode: GainNode | null = null
+    private output: OutputChain | null = null
     private readonly clock = new PlayheadClock(
         () => this.context?.currentTime ?? 0
     )
@@ -62,12 +62,11 @@ export class WebAudioEngine implements PlaybackEngine {
         const context = audioContextManager.getContext()
         this.context = context
 
-        this.volumeNode = context.createGain()
-        this.muteNode = context.createGain()
-        this.volumeNode.gain.value = this.settings.volume
-        this.muteNode.gain.value = this.settings.muted ? 0 : 1
-        this.volumeNode.connect(this.muteNode)
-        this.muteNode.connect(context.destination)
+        this.output = new OutputChain(
+            context,
+            this.settings.volume,
+            this.settings.muted
+        )
 
         this.bufferAcquired = true
         let buffer: AudioBuffer
@@ -135,33 +134,17 @@ export class WebAudioEngine implements PlaybackEngine {
 
     public setVolume(volume: number): void {
         this.settings.volume = volume
-        const gain = this.volumeNode?.gain
-        if (!gain || !this.context) return
-
-        // explicit automation is required; assigning gain.value is ignored while a ramp is scheduled
-        gain.cancelScheduledValues(this.context.currentTime)
-        gain.setValueAtTime(volume, this.context.currentTime)
+        this.output?.setVolume(volume)
     }
 
     public rampVolume(from: number, to: number, durationMs: number): void {
         this.settings.volume = to
-        const gain = this.volumeNode?.gain
-        if (!gain || !this.context) return
-
-        const start = this.context.currentTime
-        gain.cancelScheduledValues(start)
-        gain.setValueAtTime(from, start)
-        gain.linearRampToValueAtTime(to, start + durationMs / 1000)
+        this.output?.rampVolume(from, to, durationMs)
     }
 
     public setMuted(muted: boolean): void {
         this.settings.muted = muted
-        if (this.muteNode && this.context) {
-            this.muteNode.gain.setValueAtTime(
-                muted ? 0 : 1,
-                this.context.currentTime
-            )
-        }
+        this.output?.setMuted(muted)
     }
 
     public setRate(rate: number): void {
@@ -189,10 +172,8 @@ export class WebAudioEngine implements PlaybackEngine {
 
         this.cancelPlayRequest()
         this.stopSource()
-        this.volumeNode?.disconnect()
-        this.muteNode?.disconnect()
-        this.volumeNode = null
-        this.muteNode = null
+        this.output?.disconnect()
+        this.output = null
         this.buffer = null
 
         if (this.bufferAcquired) {
@@ -202,8 +183,8 @@ export class WebAudioEngine implements PlaybackEngine {
     }
 
     private startSource(offset: number) {
-        const { context, buffer, volumeNode } = this
-        if (!context || !buffer || !volumeNode) {
+        const { context, buffer, output } = this
+        if (!context || !buffer || !output) {
             throw new Error("Cannot start playback before audio has loaded")
         }
 
@@ -214,7 +195,7 @@ export class WebAudioEngine implements PlaybackEngine {
         source.buffer = buffer
         source.loop = this.settings.loop
         source.playbackRate.value = this.settings.rate
-        source.connect(volumeNode)
+        source.connect(output.input)
         source.onended = () => this.handleSourceEnded(source)
         source.start(0, startAt)
 

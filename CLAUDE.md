@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Yarn v4 monorepo for the `react-use-audio-player` package, a React hook library for building custom audio playback controls. The package ships its own dependency-free audio engine built on the Web Audio API (with an HTML5 `<audio>` backend for streaming) and provides React state synchronization with audio playback.
+This is a Yarn v4 monorepo for the `react-use-audio-player` package, a React hook library for building custom audio playback controls. The package ships its own dependency-free audio engine built on the Web Audio API (decoded buffers by default, or progressive streaming via a media element routed into the same Web Audio graph) and provides React state synchronization with audio playback.
 
 ## Development Environment Setup
 
@@ -55,7 +55,7 @@ The main package (`packages/react-use-audio-player/`) has a simple but effective
 - **`src/types.ts`** - Public TypeScript types
 - **`src/engine/`** - The audio engine
   - `AudioSound.ts` - Facade exposed as the `player` escape hatch; owns load lifecycle, deferred play/seek, fades and typed events
-  - `PlaybackEngine.ts` - Strategy interface + delegate; implemented by `WebAudioEngine.ts` and `MediaElementEngine.ts`, chosen by `createPlaybackEngine.ts`
+  - `PlaybackEngine.ts` - Strategy interface + delegate; implemented by `BufferSourceEngine.ts` (decoded buffers) and `MediaElementEngine.ts` (`stream: true`), chosen by `createPlaybackEngine.ts`; both feed `OutputChain.ts` (volume/mute gain nodes)
   - `AudioContextManager.ts` / `UserGestureObserver.ts` - Shared lazy `AudioContext` and autoplay unlock on user gesture
   - `AudioBufferRegistry.ts` - Ref-counted cache of decoded buffers
   - `PlayheadClock.ts`, `LinearRamp.ts`, `EventEmitter.ts`, `codecs.ts` - Small single-purpose helpers
@@ -66,7 +66,7 @@ The main package (`packages/react-use-audio-player/`) has a simple but effective
 2. **Hook Variants**: Two main usage patterns:
    - `useAudioPlayer()` - Component-scoped audio instances
    - `useAudioPlayerContext()` - Shared audio instance via React Context
-3. **Engine**: Web Audio by default, `<audio>` element when `html5: true`; escape hatch access to the underlying `AudioSound`
+3. **Engine**: everything plays through Web Audio; `stream: true` (deprecated alias `html5`) switches the source from a decoded buffer to a progressive media element; escape hatch access to the underlying `AudioSound`
 4. **Caching**: Audio resources are cached to prevent redundant loading
 
 ### Build System

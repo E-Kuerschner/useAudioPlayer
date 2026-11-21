@@ -1,6 +1,8 @@
+import { audioContextManager } from "./AudioContextManager"
 import { clamp } from "./environment"
 import { AudioError, isAutoplayBlocked } from "./errors"
 import { LinearRamp } from "./LinearRamp"
+import { OutputChain } from "./OutputChain"
 import type {
     EngineSettings,
     PlaybackEngine,
@@ -24,22 +26,108 @@ const describeMediaError = (element: HTMLAudioElement): AudioError => {
     )
 }
 
+/** Where a media element's decoded audio goes (Strategy) */
+interface ElementOutput {
+    /** Whether audio flows through the Web Audio graph (and so needs a running AudioContext) */
+    readonly usesAudioContext: boolean
+    setVolume(volume: number): void
+    rampVolume(from: number, to: number, durationMs: number): void
+    setMuted(muted: boolean): void
+    dispose(): void
+}
+
+/** Routes the element into the shared Web Audio output chain. Requires CORS for cross-origin media */
+class GraphOutput implements ElementOutput {
+    public readonly usesAudioContext = true
+    private readonly source: MediaElementAudioSourceNode
+    private readonly chain: OutputChain
+
+    constructor(element: HTMLAudioElement, settings: EngineSettings) {
+        const context = audioContextManager.getContext()
+        this.chain = new OutputChain(context, settings.volume, settings.muted)
+        this.source = context.createMediaElementSource(element)
+        this.source.connect(this.chain.input)
+    }
+
+    public setVolume(volume: number) {
+        this.chain.setVolume(volume)
+    }
+
+    public rampVolume(from: number, to: number, durationMs: number) {
+        this.chain.rampVolume(from, to, durationMs)
+    }
+
+    public setMuted(muted: boolean) {
+        this.chain.setMuted(muted)
+    }
+
+    public dispose() {
+        this.source.disconnect()
+        this.chain.disconnect()
+    }
+}
+
 /**
- * Plays audio through an HTMLAudioElement (`html5: true`).
+ * Fallback for cross-origin servers that do not send CORS headers.
+ * Such media plays silently inside a Web Audio graph, so the element outputs directly instead.
+ */
+class DirectOutput implements ElementOutput {
+    public readonly usesAudioContext = false
+    private ramp: LinearRamp | null = null
+
+    constructor(
+        private readonly element: HTMLAudioElement,
+        settings: EngineSettings
+    ) {
+        element.volume = settings.volume
+        element.muted = settings.muted
+    }
+
+    public setVolume(volume: number) {
+        this.cancelRamp()
+        this.element.volume = volume
+    }
+
+    public rampVolume(from: number, to: number, durationMs: number) {
+        this.cancelRamp()
+        this.ramp = new LinearRamp(from, to, durationMs, {
+            onUpdate: (volume) => {
+                this.element.volume = clamp(volume, 0, 1)
+            }
+        })
+    }
+
+    public setMuted(muted: boolean) {
+        this.element.muted = muted
+    }
+
+    public dispose() {
+        this.cancelRamp()
+    }
+
+    private cancelRamp() {
+        this.ramp?.cancel()
+        this.ramp = null
+    }
+}
+
+/**
+ * Streams audio: an HTMLAudioElement downloads and decodes progressively, so playback starts
+ * before the file has fully downloaded. Use for live streams (duration === Infinity) and long files.
  *
- * Unlike the Web Audio engine this begins playback before the whole file has downloaded,
- * which makes it the right choice for large files and live streams (duration === Infinity).
+ * When the server allows it (same origin or CORS), the element is routed through the same Web Audio
+ * output chain as decoded buffers; otherwise it falls back to playing directly.
  */
 export class MediaElementEngine implements PlaybackEngine {
-    public readonly kind = "html5"
+    public readonly kind = "stream"
 
     private element: HTMLAudioElement | null = null
-    private readonly listeners = new AbortController()
+    private output: ElementOutput | null = null
+    private listeners = new AbortController()
     private playing = false
     private playRequestPending = false
     private playToken = 0
     private cancelPendingPlay: (() => void) | null = null
-    private ramp: LinearRamp | null = null
     private knownDuration = 0
     /** Live streams release their source when stopped so they stop downloading */
     private sourceReleased = false
@@ -67,48 +155,21 @@ export class MediaElementEngine implements PlaybackEngine {
         return this.element?.currentTime ?? 0
     }
 
-    public load(): Promise<void> {
-        const element = new Audio()
-        this.element = element
-        element.preload = "auto"
-        element.volume = this.settings.volume
-        element.muted = this.settings.muted
-        this.applyRate(element, this.settings.rate)
+    /** Whether audio is routed through the Web Audio graph (false when the server lacks CORS headers) */
+    public get isRoutedThroughWebAudio(): boolean {
+        return this.output?.usesAudioContext ?? false
+    }
 
-        const { signal } = this.listeners
-        element.addEventListener("ended", this.handleEnded, { signal })
-        element.addEventListener("pause", this.handlePause, { signal })
-        element.addEventListener("play", this.handlePlay, { signal })
-
-        return new Promise<void>((resolve, reject) => {
-            let loaded = false
-            element.addEventListener(
-                "loadedmetadata",
-                () => {
-                    loaded = true
-                    this.knownDuration = element.duration
-                    resolve()
-                },
-                { once: true, signal }
-            )
-            element.addEventListener(
-                "error",
-                () => {
-                    if (this.sourceReleased || this.disposed) return
-                    const error = describeMediaError(element)
-                    if (loaded) {
-                        this.playing = false
-                        this.delegate.onMediaError(error)
-                    } else {
-                        reject(error)
-                    }
-                },
-                { signal }
-            )
-
-            element.src = this.src
-            element.load()
-        })
+    public async load(): Promise<void> {
+        try {
+            await this.loadElement(true)
+        } catch (error) {
+            if (this.disposed) throw error
+            // Most likely a cross-origin server without CORS headers: retry without CORS, playing directly.
+            // A genuinely broken source simply fails again.
+            this.releaseElement()
+            await this.loadElement(false)
+        }
     }
 
     public play(): Promise<boolean> {
@@ -153,7 +214,7 @@ export class MediaElementEngine implements PlaybackEngine {
                         if (token !== this.playToken || this.disposed) {
                             settle(() => resolve(false))
                         } else if (isAutoplayBlocked(error)) {
-                            // retry from within the next user gesture, mirroring the Web Audio unlock behavior
+                            // retry from within the next user gesture, mirroring the AudioContext unlock
                             stopWaitingForGesture ??=
                                 userGestures.subscribe(attempt)
                         } else {
@@ -163,7 +224,18 @@ export class MediaElementEngine implements PlaybackEngine {
                 )
             }
 
-            attempt()
+            // routed audio is silent until the shared context runs, so wait for it first
+            const ready = this.output?.usesAudioContext
+                ? audioContextManager.resume()
+                : Promise.resolve()
+
+            ready.then(() => {
+                if (token !== this.playToken || this.disposed) {
+                    settle(() => resolve(false))
+                } else {
+                    attempt()
+                }
+            })
         })
     }
 
@@ -197,24 +269,18 @@ export class MediaElementEngine implements PlaybackEngine {
     }
 
     public setVolume(volume: number): void {
-        this.cancelRamp()
         this.settings.volume = volume
-        if (this.element) this.element.volume = volume
+        this.output?.setVolume(volume)
     }
 
     public rampVolume(from: number, to: number, durationMs: number): void {
-        this.cancelRamp()
         this.settings.volume = to
-        this.ramp = new LinearRamp(from, to, durationMs, {
-            onUpdate: (volume) => {
-                if (this.element) this.element.volume = clamp(volume, 0, 1)
-            }
-        })
+        this.output?.rampVolume(from, to, durationMs)
     }
 
     public setMuted(muted: boolean): void {
         this.settings.muted = muted
-        if (this.element) this.element.muted = muted
+        this.output?.setMuted(muted)
     }
 
     public setRate(rate: number): void {
@@ -230,11 +296,66 @@ export class MediaElementEngine implements PlaybackEngine {
     public dispose(): void {
         if (this.disposed) return
         this.disposed = true
-
         this.cancelPlayRequest()
-        this.cancelRamp()
-        this.listeners.abort()
         this.playing = false
+        this.releaseElement()
+    }
+
+    private loadElement(useCors: boolean): Promise<void> {
+        const element = new Audio()
+        this.element = element
+        this.listeners = new AbortController()
+        if (useCors) element.crossOrigin = "anonymous"
+        element.preload = "auto"
+        this.applyRate(element, this.settings.rate)
+
+        const { signal } = this.listeners
+        element.addEventListener("ended", this.handleEnded, { signal })
+        element.addEventListener("pause", this.handlePause, { signal })
+        element.addEventListener("play", this.handlePlay, { signal })
+
+        return new Promise<void>((resolve, reject) => {
+            let loaded = false
+            element.addEventListener(
+                "loadedmetadata",
+                () => {
+                    loaded = true
+                    this.knownDuration = element.duration
+                    try {
+                        this.output = useCors
+                            ? new GraphOutput(element, this.settings)
+                            : new DirectOutput(element, this.settings)
+                        resolve()
+                    } catch (error) {
+                        reject(error)
+                    }
+                },
+                { once: true, signal }
+            )
+            element.addEventListener(
+                "error",
+                () => {
+                    if (this.sourceReleased || this.disposed) return
+                    const error = describeMediaError(element)
+                    if (loaded) {
+                        this.playing = false
+                        this.delegate.onMediaError(error)
+                    } else {
+                        reject(error)
+                    }
+                },
+                { signal }
+            )
+
+            element.src = this.src
+            element.load()
+        })
+    }
+
+    private releaseElement() {
+        this.listeners.abort()
+        this.output?.dispose()
+        this.output = null
 
         const element = this.element
         if (element) {
@@ -288,11 +409,6 @@ export class MediaElementEngine implements PlaybackEngine {
         } catch {
             // the browser rejected the rate as out of its supported range
         }
-    }
-
-    private cancelRamp() {
-        this.ramp?.cancel()
-        this.ramp = null
     }
 
     private cancelPlayRequest() {

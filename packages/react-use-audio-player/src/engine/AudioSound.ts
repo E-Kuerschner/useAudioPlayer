@@ -18,8 +18,11 @@ export interface AudioSoundOptions {
     src: string
     /** Format hint (e.g. "mp3") used to check codec support when the src has no file extension */
     format?: string
-    /** Play through an HTML5 audio element instead of the Web Audio API. Required for streaming */
-    html5?: boolean
+    /**
+     * Start playing while the audio downloads instead of decoding the whole file first.
+     * Required for live streams; recommended for long files. Defaults to false
+     */
+    stream?: boolean
     /** Begin playback as soon as the audio has loaded */
     autoplay?: boolean
     loop?: boolean
@@ -66,7 +69,7 @@ const validRate = (rate: number | undefined): rate is number =>
  */
 export class AudioSound extends EventEmitter<AudioSoundEvents> {
     public readonly src: string
-    /** The backend playing this sound */
+    /** How the audio is fed into the Web Audio graph: decoded `buffer` or progressive `stream` */
     public readonly engineKind: PlaybackEngineKind
 
     private readonly format: string | null
@@ -82,7 +85,7 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
     constructor(options: AudioSoundOptions) {
         super()
         this.src = options.src
-        this.engineKind = options.html5 ? "html5" : "webaudio"
+        this.engineKind = options.stream ? "stream" : "buffer"
         this.format = resolveFormat(options.src, options.format)
         this.playRequested = options.autoplay ?? false
         this.settings = {

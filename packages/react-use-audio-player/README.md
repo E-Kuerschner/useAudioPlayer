@@ -1,6 +1,6 @@
 # react-use-audio-player
 
-A custom React hook for keeping state in sync with audio. Powered by a small, dependency-free engine built on the native [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), with an HTML5 `<audio>` backend for streaming.
+A custom React hook for keeping state in sync with audio. Powered by a small, dependency-free engine built on the native [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), including streaming.
 
 ![Version](https://img.shields.io/npm/v/react-use-audio-player)
 ![CI](https://github.com/E-Kuerschner/useAudioPlayer/actions/workflows/CI.yml/badge.svg)
@@ -237,7 +237,8 @@ type LoadParams = [src: string, options?: AudioLoadOptions]
 - **autoplay** `boolean` Defaults to `false`. Sets if the sound will automatically begin playing after load)
 - **loop** `boolean` Defaults to `false`. sets whether the sound should loop after it finishes playing
 - **format** `string` A format hint (e.g., 'mp3', 'wav') used to check codec support when the URI does not contain an extension. Optional: extension-less sources are passed to the browser to sniff
-- **html5** `boolean` Defaults to `false`. Plays through an HTML5 `<audio>` element instead of the Web Audio API. Required for streams
+- **stream** `boolean` Defaults to `false`. Starts playback while the audio downloads instead of decoding the whole file first. Required for live streams, recommended for long files. See [Streaming audio](#streaming-audio)
+- **html5** `boolean` Deprecated alias of `stream`
 - **initialVolume** `number` Defaults to `1`. Sets the initial volume level once the sound loads (range: 0 to 1.0)
 - **initialMute** `boolean` Defaults to `false`. Sets whether the sound should be muted initially
 - **initialRate** `number` Defaults to `1`. Sets the initial playback rate once the sound loads
@@ -340,10 +341,11 @@ Browsers do not allow audio to start until the user has interacted with the page
 If `play()` is called (or `autoplay` is set) before that happens, playback is deferred and starts automatically on the user's first interaction;
 `isPlaying` stays `false` until audio is actually playing.
 
-### Gotcha: Streaming audio
+### Streaming audio
 
-By default audio is played through the Web Audio API, which must download and decode the entire file before anything can play.
-To stream, or to start large files quickly, set `html5: true` so an HTML5 `<audio>` element is used instead.
+By default a sound is fully downloaded and decoded before it plays, which gives sample-accurate playback and gapless loops.
+For live streams, or to start long files immediately, set `stream: true`: playback begins while the audio downloads.
+Streamed audio still flows through the same Web Audio graph, so volume, mute and fades behave identically.
 Live streams report a `duration` of `Infinity` and cannot be seeked.
 
 ```tsx
@@ -351,11 +353,13 @@ const { load } = useAudioPlayer()
 
 load("https://stream.toohotradio.net/128", {
     autoplay: true,
-    html5: true
+    stream: true
 })
 ```
 
-Cross-origin files played through the Web Audio API (the default) must be served with CORS headers. HTML5 audio has no such requirement.
+**CORS:** cross-origin audio must be served with CORS headers to be decoded by Web Audio.
+For streams from servers without CORS headers, the player falls back to playing the stream directly,
+which still works but bypasses the Web Audio graph.
 
 ### Recipe: AudioSound escape hatch
 
@@ -374,7 +378,7 @@ useEffect(() => {
 }, [player])
 ```
 
-**State:** `state` (`"unloaded" | "loading" | "loaded"`), `isPlaying`, `position`, `duration`, `volume` (interpolated during a fade), `rate`, `muted`, `loop`, `src`, `engineKind` (`"webaudio" | "html5"`)
+**State:** `state` (`"unloaded" | "loading" | "loaded"`), `isPlaying`, `position`, `duration`, `volume` (interpolated during a fade), `rate`, `muted`, `loop`, `src`, `engineKind` (`"buffer" | "stream"`)
 
 **Methods:** `play()`, `pause()`, `stop()`, `seek(seconds)`, `setVolume(v)`, `setRate(r)`, `setMuted(b)`, `setLoop(b)`, `fade(from, to, ms)`, `unload()`, `on(event, fn)`, `once(event, fn)`, `off(event?, fn?)`
 

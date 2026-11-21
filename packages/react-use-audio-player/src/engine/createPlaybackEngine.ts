@@ -1,3 +1,4 @@
+import { BufferSourceEngine } from "./BufferSourceEngine"
 import { MediaElementEngine } from "./MediaElementEngine"
 import type {
     EngineSettings,
@@ -5,7 +6,6 @@ import type {
     PlaybackEngineDelegate,
     PlaybackEngineKind
 } from "./PlaybackEngine"
-import { WebAudioEngine } from "./WebAudioEngine"
 
 /** Factory selecting the playback strategy for a sound */
 export function createPlaybackEngine(
@@ -18,9 +18,9 @@ export function createPlaybackEngine(
     const engineSettings = { ...settings }
 
     switch (kind) {
-        case "html5":
+        case "stream":
             return new MediaElementEngine(src, engineSettings, delegate)
-        case "webaudio":
-            return new WebAudioEngine(src, engineSettings, delegate)
+        case "buffer":
+            return new BufferSourceEngine(src, engineSettings, delegate)
     }
 }

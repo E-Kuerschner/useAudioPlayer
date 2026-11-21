@@ -138,7 +138,7 @@ export class AudioStore implements AudioControls {
         const sound = soundCache.acquire({
             src,
             format: options.format,
-            html5: options.html5,
+            stream: options.stream ?? options.html5,
             autoplay: options.autoplay,
             loop: options.loop,
             volume: options.initialVolume,

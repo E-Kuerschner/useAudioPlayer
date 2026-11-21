@@ -11,23 +11,23 @@ import { createToneUrl, grantUserActivation, sleep } from "./fixtures"
 it("defers autoplay until a user gesture for both engines", async () => {
     expect(navigator.userActivation.hasBeenActive).toBe(false)
 
-    const webAudio = new AudioSound({ src: createToneUrl(2), autoplay: true })
-    const html5 = new AudioSound({
+    const buffered = new AudioSound({ src: createToneUrl(2), autoplay: true })
+    const streamed = new AudioSound({
         src: createToneUrl(2),
-        html5: true,
+        stream: true,
         autoplay: true
     })
 
-    await expect.poll(() => webAudio.state).toBe("loaded")
-    await expect.poll(() => html5.state).toBe("loaded")
+    await expect.poll(() => buffered.state).toBe("loaded")
+    await expect.poll(() => streamed.state).toBe("loaded")
     await sleep(300)
-    expect(webAudio.isPlaying).toBe(false)
-    expect(html5.isPlaying).toBe(false)
+    expect(buffered.isPlaying).toBe(false)
+    expect(streamed.isPlaying).toBe(false)
 
     await grantUserActivation()
-    await expect.poll(() => webAudio.isPlaying).toBe(true)
-    await expect.poll(() => html5.isPlaying).toBe(true)
+    await expect.poll(() => buffered.isPlaying).toBe(true)
+    await expect.poll(() => streamed.isPlaying).toBe(true)
 
-    webAudio.unload()
-    html5.unload()
+    buffered.unload()
+    streamed.unload()
 })

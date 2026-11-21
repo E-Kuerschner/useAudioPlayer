@@ -8,7 +8,7 @@ export const FileLoader: FunctionComponent = () => {
     useEffect(() => {
         const loadOptions: AudioLoadOptions = { initialVolume: 0.5 }
         if (audioFile.includes("stream")) {
-            loadOptions.html5 = true
+            loadOptions.stream = true
             loadOptions.format = "mp3"
         }
 
