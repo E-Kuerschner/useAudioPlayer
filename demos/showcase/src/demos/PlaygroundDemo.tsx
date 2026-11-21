@@ -15,7 +15,7 @@ import { TrackList } from "@/components/audio/TrackList"
 import { missingTrack, trackTitle, tracks, type Track } from "@/tracks"
 import { demoInfo } from "./registry"
 
-const info = demoInfo("/playground")
+const info = demoInfo("/demos/playground")
 
 export function PlaygroundDemo() {
     const [autoplay, setAutoplay] = useState(true)

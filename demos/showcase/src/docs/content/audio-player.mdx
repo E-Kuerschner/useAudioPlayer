@@ -1,0 +1,66 @@
+`useAudioPlayer()` and `useAudioPlayerContext()` both return an `AudioPlayer`: the state of the current sound,
+plus the functions that control it.
+
+```tsx
+import { useAudioPlayer, type AudioPlayer } from "react-use-audio-player"
+
+const player: AudioPlayer = useAudioPlayer()
+```
+
+## State
+
+These values update, and re-render your component, whenever the sound changes.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `src` | `string \| null` | URL of the loaded file, or `null` when nothing is loaded |
+| `isUnloaded` | `boolean` | Nothing is loaded, or loading failed |
+| `isLoading` | `boolean` | The file is downloading or decoding |
+| `isReady` | `boolean` | The file has loaded and can play |
+| `isPlaying` | `boolean` | Audio is playing |
+| `isPaused` | `boolean` | Not playing, with the playhead after the start |
+| `isStopped` | `boolean` | Not playing, with the playhead at the start |
+| `duration` | `number` | Length in seconds. `0` until loaded, `Infinity` for live streams |
+| `volume` | `number` | From `0` to `1` |
+| `isMuted` | `boolean` | Muted. The volume is kept, so unmuting restores it |
+| `rate` | `number` | Playback rate, where `1` is normal speed |
+| `isLooping` | `boolean` | Playback restarts on reaching the end |
+| `error` | `string \| undefined` | Why loading or playback failed. See [Errors](/docs/loading-audio#errors) |
+| `player` | `AudioSound \| null` | The sound itself, for advanced use. See [AudioSound](/docs/audio-sound) |
+
+## Controls
+
+Controls keep the same identity across renders. They do nothing when no file is loaded.
+
+| Function | Description |
+| --- | --- |
+| `load(src, options?)` | Loads a file, replacing the current one. See [Loading audio](/docs/loading-audio). Not returned when a `src` is passed to `useAudioPlayer` |
+| `play()` | Starts or resumes playback. If called before the file has loaded, plays once it has |
+| `pause()` | Pauses, keeping the playhead where it is |
+| `togglePlayPause()` | Plays if paused or stopped, pauses if playing |
+| `stop()` | Stops and moves the playhead back to the start |
+| `seek(seconds)` | Moves the playhead. Does nothing for live streams |
+| `getPosition()` | Returns the playhead position in seconds. See [Tracking the playhead](/docs/recipes#tracking-the-playhead) |
+| `setVolume(volume)` | Sets the volume from `0` to `1` (values outside are clamped). Cancels a running fade |
+| `fade(from, to, milliseconds)` | Changes the volume smoothly from `from` to `to`. See [Fading](/docs/recipes#fading-in-and-out) |
+| `mute()` | Mutes |
+| `unmute()` | Unmutes |
+| `toggleMute()` | Mutes or unmutes |
+| `setRate(rate)` | Sets the playback rate, where `1` is normal speed. Values of `0` or less are ignored |
+| `loopOn()` | Turns looping on |
+| `loopOff()` | Turns looping off. If playing, the current pass finishes and then stops |
+| `toggleLoop()` | Turns looping on or off |
+| `cleanup()` | Stops and releases the sound and resets every state value to its default. Happens automatically on unmount |
+
+## Types
+
+The package also exports the types used here:
+
+```tsx
+import type {
+    AudioPlayer,      // the object documented on this page
+    AudioControls,    // just the control functions
+    AudioLoadOptions, // options for load()
+    AudioSound        // the escape hatch
+} from "react-use-audio-player"
+```

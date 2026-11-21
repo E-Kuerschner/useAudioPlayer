@@ -1,0 +1,81 @@
+Audio is loaded with `load(src, options)`, or by passing the same arguments to
+[`useAudioPlayer(src, options)`](/docs/use-audio-player#loading-from-a-value).
+
+```tsx
+load("/song.mp3", {
+    autoplay: true,
+    initialVolume: 0.5,
+    loop: true,
+    onend: () => console.log("finished")
+})
+```
+
+## Load options
+
+Every option is optional.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `autoplay` | `boolean` | `false` | Start playing as soon as the audio has loaded. Subject to the browser's [autoplay rules](/docs/autoplay) |
+| `loop` | `boolean` | `false` | Start again from the beginning on reaching the end. Can be changed later with `toggleLoop` |
+| `initialVolume` | `number` | `1` | Starting volume, from `0` (silent) to `1` (full) |
+| `initialMute` | `boolean` | `false` | Start muted |
+| `initialRate` | `number` | `1` | Starting playback rate, where `1` is normal speed |
+| `stream` | `boolean` | `false` | Start playing while the audio downloads. See [Streaming](/docs/streaming) |
+| `format` | `string` | | The file format (such as `"mp3"`), for URLs without a file extension. See [Formats](#formats) |
+| `html5` | `boolean` | | Deprecated name for `stream` |
+
+### Callbacks
+
+| Option | Called when |
+| --- | --- |
+| `onload` | the audio has loaded and can play |
+| `onplay` | playback starts (also at the start of every loop) |
+| `onpause` | playback is paused |
+| `onstop` | playback is stopped with `stop()` |
+| `onend` | playback reaches the end (on every loop when looping) |
+
+Callbacks belong to the file they were passed with and are removed when another file is loaded.
+They see the values from the render in which `load` was called, so read the latest state from the player
+rather than from variables captured in the callback.
+
+## Formats
+
+Any format the browser can play works, which in practice means MP3, AAC/M4A, WAV, OGG/Opus and FLAC almost everywhere.
+Check [browser support](https://developer.mozilla.org/en-US/docs/Web/Media/Formats/Audio_codecs) if you target older browsers.
+
+The format is worked out from the URL's file extension. If the browser definitely can't play it, loading fails straight away
+with an error instead of downloading the file. URLs without an extension (common for streams and APIs) are passed
+to the browser to identify. Set `format` only if you want that early check for such URLs.
+
+## Loading and ready states
+
+```tsx
+const { isUnloaded, isLoading, isReady } = useAudioPlayer("/song.mp3")
+```
+
+`isLoading` is `true` while the file downloads and decodes, then `isReady` becomes `true`. By default the whole file
+is downloaded before it can play; for long files use [`stream: true`](/docs/streaming) to start sooner.
+
+## Errors
+
+If a file can't be loaded (it doesn't exist, the format isn't supported, or the server blocks it) the player sets
+`error` to `"Failed to load audio source"`, `isUnloaded` becomes `true`, and the underlying error is logged to the console.
+If playback fails after loading, `error` is `"Failed to play audio source"`.
+
+```tsx
+const { error, load } = useAudioPlayer()
+
+if (error) {
+    return <p role="alert">{error}. Please choose another track.</p>
+}
+```
+
+Loading another file clears the error. To inspect the underlying cause, listen to the `loaderror` event on the
+[AudioSound](/docs/audio-sound#events).
+
+### Cross-origin files
+
+Files on another domain must be served with [CORS headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)
+(`Access-Control-Allow-Origin`). Without them the browser refuses to let the page read the audio and loading fails.
+Streams are the exception: they still play, with [some limitations](/docs/streaming#cors).

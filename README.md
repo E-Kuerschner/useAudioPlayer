@@ -13,7 +13,9 @@ yarn add react-use-audio-player
 npm install react-use-audio-player
 ```
 
-#### For complete package documentation, see the [package README](/packages/react-use-audio-player/README.md)
+#### Documentation: [e-kuerschner.github.io/useAudioPlayer](https://e-kuerschner.github.io/useAudioPlayer/docs/introduction)
+
+Upgrading from v4? See the [migration guide](https://e-kuerschner.github.io/useAudioPlayer/docs/migrating-to-v5).
 
 ## Monorepo Setup
 
@@ -32,14 +34,16 @@ This feature is only available on newer releases which is why it is important to
 
 ## Testing
 
-The package is tested in a real browser (headless Chromium) with [Vitest browser mode](https://vitest.dev/guide/browser/), so the actual Web Audio API and `<audio>` element are exercised without needing a demo app.
+The library is tested in a real browser (headless Chromium) with [Vitest browser mode](https://vitest.dev/guide/browser/), so the actual Web Audio API and `<audio>` element are exercised without needing a demo app. The migration codemod is tested in Node against the built CLI, so build the package first.
 
 1. `yarn workspace react-use-audio-player playwright install chromium` (first time only)
-2. `yarn workspace react-use-audio-player test` (or `test-watch`)
+2. `yarn g:build-package`
+3. `yarn workspace react-use-audio-player test` (or `test-watch`)
 
-## Demo site
+## Website (docs and demos)
 
-The [showcase](demos/showcase) app is an interactive demo that is built as a static site and deployed to GitHub Pages on every push to `main`.
+The [showcase](demos/showcase) app is the project website: documentation written in MDX (`demos/showcase/src/docs`) plus interactive demos.
+It is built as a static site and deployed to GitHub Pages on every push to `main`.
 Run it locally with `yarn g:build-package && yarn workspace showcase start`.
 
 ## Examples

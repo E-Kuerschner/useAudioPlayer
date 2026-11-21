@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router-dom"
 import { AudioWaveform, BookOpen, Github } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { demos } from "@/demos/registry"
 import { DOCS_URL, GITHUB_URL } from "@/links"
 
 /** The frame shared by every page: header with navigation, content column and footer */
@@ -20,19 +19,22 @@ export function SiteShell({ children }: { children: ReactNode }) {
                         </span>
                         <span className="hidden sm:inline">react-use-audio-player</span>
                     </Link>
-                    <nav className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">
-                        {demos.map((demo) => (
+                    <nav className="flex flex-1 items-center gap-1 text-sm">
+                        {[
+                            { to: "/docs", label: "Docs" },
+                            { to: "/demos", label: "Demos" }
+                        ].map((item) => (
                             <NavLink
-                                key={demo.path}
-                                to={demo.path}
+                                key={item.to}
+                                to={item.to}
                                 className={({ isActive }) =>
                                     cn(
-                                        "whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
+                                        "rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
                                         isActive && "bg-secondary text-foreground"
                                     )
                                 }
                             >
-                                {demo.title}
+                                {item.label}
                             </NavLink>
                         ))}
                     </nav>

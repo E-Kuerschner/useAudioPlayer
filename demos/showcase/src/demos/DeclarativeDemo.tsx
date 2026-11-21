@@ -2,13 +2,14 @@ import { useState } from "react"
 import { useAudioPlayer } from "react-use-audio-player"
 import { PageHeader } from "@/components/site/PageHeader"
 import { Panel } from "@/components/site/Panel"
-import { CodeBlock } from "@/components/site/CodeBlock"
+import { Snippet } from "@/snippets/Snippet"
+import DeclarativeSnippet from "@/snippets/declarative.mdx"
 import { PlayerCard } from "@/components/audio/PlayerCard"
 import { TrackList } from "@/components/audio/TrackList"
 import { tracks } from "@/tracks"
 import { demoInfo } from "./registry"
 
-const info = demoInfo("/declarative")
+const info = demoInfo("/demos/declarative")
 
 export function DeclarativeDemo() {
     const [track, setTrack] = useState(tracks[0])
@@ -29,9 +30,7 @@ export function DeclarativeDemo() {
                 </Panel>
                 <div className="flex flex-col gap-6">
                     <PlayerCard player={player} title={track.title} subtitle="Autoplays on change" />
-                    <CodeBlock
-                        code={`const [track, setTrack] = useState(tracks[0])\nconst player = useAudioPlayer(track.url, { autoplay: true })`}
-                    />
+                    <Snippet content={DeclarativeSnippet} />
                 </div>
             </div>
         </>

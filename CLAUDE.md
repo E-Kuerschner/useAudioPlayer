@@ -31,6 +31,11 @@ This is a Yarn v4 monorepo for the `react-use-audio-player` package, a React hoo
 - `yarn workspace global-audio start` - Run the global audio demo
 - `yarn workspace remix-app dev` - Run the Remix demo
 
+### Docs and demo site
+- `demos/showcase` is the project website (docs + demos), deployed to GitHub Pages by `.github/workflows/deploy-demo.yml`
+- Docs are MDX pages in `demos/showcase/src/docs/content`, registered in `src/docs/registry.ts` (drives the sidebar and prev/next links)
+- The package README is intentionally short and links to the site; keep detailed documentation on the site
+
 ### Release
 - `yarn workspace react-use-audio-player release` - Publish the package to npm
 
@@ -59,6 +64,7 @@ The main package (`packages/react-use-audio-player/`) has a simple but effective
   - `AudioContextManager.ts` / `UserGestureObserver.ts` - Shared lazy `AudioContext` and autoplay unlock on user gesture
   - `AudioBufferRegistry.ts` - Ref-counted cache of decoded buffers
   - `PlayheadClock.ts`, `LinearRamp.ts`, `EventEmitter.ts`, `codecs.ts` - Small single-purpose helpers
+- **`src/cli/`** - `npx react-use-audio-player migrate` codemod (v4 -> v5). `transform.ts` is a pure function over the TypeScript AST (text edits, warnings); `migrate.ts` is the CLI. Uses the user's own `typescript` (optional peer dependency) so the package stays dependency free
 
 ### Key Design Patterns
 
@@ -71,7 +77,7 @@ The main package (`packages/react-use-audio-player/`) has a simple but effective
 
 ### Build System
 
-- Uses `tsup` for building ESM/CJS dual packages with TypeScript declarations
+- Uses `tsup` (`tsup.config.ts`) to build the library (ESM/CJS + declarations) and the CLI (`dist/cli/migrate.js`, exposed as the package `bin`)
 - TypeScript is used for type checking (not ESLint)
 - Builds to `dist/` with source maps and minification
 

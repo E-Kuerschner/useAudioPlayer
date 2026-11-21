@@ -5,14 +5,15 @@ import { Badge } from "@/components/ui/badge"
 import { PageHeader } from "@/components/site/PageHeader"
 import { Panel } from "@/components/site/Panel"
 import { Callout } from "@/components/site/Callout"
-import { CodeBlock } from "@/components/site/CodeBlock"
+import { Snippet } from "@/snippets/Snippet"
+import StreamingSnippet from "@/snippets/streaming.mdx"
 import { StateInspector } from "@/components/site/StateInspector"
 import { TransportControls } from "@/components/audio/TransportControls"
 import { VolumeControl } from "@/components/audio/VolumeControl"
 import { STREAM_URL } from "@/tracks"
 import { demoInfo } from "./registry"
 
-const info = demoInfo("/streaming")
+const info = demoInfo("/demos/streaming")
 
 export function StreamingDemo() {
     const { load, ...player } = useAudioPlayer()
@@ -75,7 +76,7 @@ export function StreamingDemo() {
                     </span>
                 </Callout>
 
-                <CodeBlock code={`const { load } = useAudioPlayer()\n\nload("${STREAM_URL}", { stream: true })`} />
+                <Snippet content={StreamingSnippet} />
 
                 <Panel title="Player state">
                     <StateInspector state={player} />

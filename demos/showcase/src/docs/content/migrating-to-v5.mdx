@@ -1,0 +1,166 @@
+Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine built directly on the browser's
+Web Audio API. The package now has no dependencies at all.
+
+**For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
+`useAudioPlayerContext` works as before. Upgrades need attention in two cases:
+
+1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
+2. You import `howler` yourself, relying on this package to install it.
+
+## Upgrade steps
+
+### 1. Install v5
+
+```bash
+npm install react-use-audio-player@5
+```
+
+If you had `@types/howler` installed only for this package, you can remove it.
+
+### 2. Run the codemod
+
+v5 ships with a command that updates your code. Commit your work first so you can review the changes, then run it on your source folder:
+
+```bash
+npx react-use-audio-player migrate src --dry-run   # preview
+npx react-use-audio-player migrate src             # apply
+```
+
+It parses JavaScript and TypeScript (including JSX) using the `typescript` package from your project, so install that
+first if you don't have it (`npm install -D typescript`). Your formatting and comments are preserved.
+
+**What it changes:**
+
+- Howler method calls on the `player` become their AudioSound equivalents (see the [table below](#the-player-escape-hatch)),
+  for example `player.volume(0.5)` becomes `player.setVolume(0.5)` and `player.seek()` becomes `player.position`.
+- The `html5` load option is renamed to `stream`.
+- `import { Howl } from "howler"`, when it is only used as a type, becomes `import type { AudioSound } from "react-use-audio-player"`.
+
+**What it reports for you to review**, with file and line:
+
+- Howler features that AudioSound doesn't have: sound ids, sprites, spatial audio and internals such as `_sounds`.
+- Event listeners that take parameters, since the arguments changed (see [Events](#events)).
+- Chained `player.on(...).on(...)` calls.
+- Other direct imports of `howler`.
+
+The codemod follows the `player` returned by the hooks within each file. If you pass `player` to other components
+or functions, check those uses by hand.
+
+### 3. Review and test
+
+Run your type checker and tests. TypeScript flags any remaining Howler calls on `player`, because they no longer exist on `AudioSound`.
+
+## Breaking changes
+
+### The `player` escape hatch
+
+`player` is now an [`AudioSound`](/docs/audio-sound) instead of a Howler `Howl`. Instead of Howler's combined
+getter/setter methods, AudioSound has plain properties for reading and methods for changing:
+
+| v4 (`Howl`) | v5 (`AudioSound`) |
+| --- | --- |
+| `player.playing()` | `player.isPlaying` |
+| `player.seek()` | `player.position` |
+| `player.seek(seconds)` | `player.seek(seconds)` |
+| `player.duration()` | `player.duration` |
+| `player.state()` | `player.state` |
+| `player.volume()` | `player.volume` |
+| `player.volume(value)` | `player.setVolume(value)` |
+| `player.mute()` | `player.muted` |
+| `player.mute(muted)` | `player.setMuted(muted)` |
+| `player.rate()` | `player.rate` |
+| `player.rate(value)` | `player.setRate(value)` |
+| `player.loop()` | `player.loop` |
+| `player.loop(loop)` | `player.setLoop(loop)` |
+| `play()`, `pause()`, `stop()`, `fade()`, `unload()` | unchanged |
+| `on()`, `once()`, `off()` | same names; see [Events](#events) |
+
+To type a variable holding the player, replace `Howl` with `AudioSound`:
+
+```tsx
+import type { AudioSound } from "react-use-audio-player"
+
+function Visualizer({ player }: { player: AudioSound | null }) {
+    // ...
+}
+```
+
+A bonus of the new design: changes made through `player` are always reflected in the hook's state. In v4,
+calling Howler methods directly could leave the state out of date.
+
+### Events
+
+Event names are the same, with two differences:
+
+- **Listener arguments.** Howler passed a sound id as the first argument of every listener. AudioSound passes something
+  useful instead: `seek` receives the new position, `volume` the new volume, `loaderror` and `playerror` an
+  [`AudioError`](/docs/audio-sound#audioerror), and so on. Listeners that take no arguments need no change.
+- **Return value.** `on` and `once` return a function that removes the listener, rather than the sound. This makes
+  cleanup in effects simple, but calls can no longer be chained.
+
+```tsx
+// v4
+player.on("loaderror", (id, error) => console.error(error))
+
+// v5
+useEffect(() => {
+    if (!player) return
+    return player.on("loaderror", (error) => console.error(error.cause))
+}, [player])
+```
+
+### Howler features that are gone
+
+v4 never supported these through the hook, but they were reachable through `player`:
+
+- **Sound ids.** A player holds one sound, so there is nothing to identify. Drop id arguments.
+- **Sprites** (several clips in one file). Load each clip as its own file, or seek to the clip's start.
+- **Spatial audio** (`pos`, `orientation`, `stereo`, `pannerAttr`).
+- **The global `Howler` object** and Howl internals such as `_sounds` and `_html5`.
+
+If you need any of these, you can install `howler` alongside v5 and use it directly.
+
+### howler is no longer installed
+
+If your code imports `howler` itself and worked because this package installed it, add it to your own dependencies:
+
+```bash
+npm install howler
+```
+
+### Modern browsers only
+
+The package is compiled for ES2020, which every browser supporting the Web Audio API understands. Internet Explorer
+and other very old browsers are not supported.
+
+## Renamed option
+
+The `html5` load option is now called `stream`, which says what it does: start playing while the audio downloads.
+`html5` still works as a deprecated alias, so this is not breaking. See [Streaming](/docs/streaming) for when to use it.
+
+```tsx
+// v4
+load(url, { html5: true })
+
+// v5
+load(url, { stream: true })
+```
+
+The `format` option is no longer needed for URLs without a file extension. See [Formats](/docs/loading-audio#formats).
+
+## Behavior changes
+
+These are fixes and improvements rather than API changes, but you may notice them:
+
+| | v4 | v5 |
+| --- | --- | --- |
+| After a load error | `isLoading` stayed `true` | `isUnloaded` is `true`, alongside `error` |
+| Streamed audio blocked by the browser's autoplay rules | `error` was set | playback starts on the user's first interaction, as it always did for regular sounds |
+| `cleanup()` | released the sound, but left the old state | also resets every state value |
+| Muting during a fade | ended the fade | the fade continues, silently |
+| Paused or resumed from outside the app (headphones, OS media keys) | the state didn't notice | the state updates |
+| Control functions such as `play` | new on every render | stable across renders |
+
+## Getting help
+
+If something isn't covered here, [open an issue on GitHub](https://github.com/E-Kuerschner/useAudioPlayer/issues).

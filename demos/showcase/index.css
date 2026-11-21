@@ -69,3 +69,22 @@
         font-feature-settings: "cv11", "ss01";
     }
 }
+
+/* Syntax highlighting (Shiki dual themes, generated at build time).
+   Kept outside @layer: Tailwind would purge it, since the classes only exist in generated output. */
+.shiki,
+.shiki span {
+    color: var(--shiki-light);
+    background-color: transparent !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    .shiki,
+    .shiki span {
+        color: var(--shiki-dark);
+    }
+}
+
+html {
+    scroll-padding-top: 5rem;
+}

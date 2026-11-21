@@ -14,7 +14,7 @@ export function PageHeader({ title, description, meta }: Props) {
     return (
         <div className="mb-8 flex flex-col gap-3">
             <Link
-                to="/"
+                to="/demos"
                 className="group inline-flex w-fit items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
                 <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />

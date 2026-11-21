@@ -1,0 +1,61 @@
+`useAudioPlayer` creates a player that belongs to the calling component. It can load audio in two ways.
+
+## Loading on demand
+
+Call it with no arguments and use the returned `load` function when you know what to play,
+for example when the user picks a track:
+
+```tsx
+import { useAudioPlayer } from "react-use-audio-player"
+
+function TrackPicker({ tracks }: { tracks: string[] }) {
+    const { load, isPlaying, togglePlayPause } = useAudioPlayer()
+
+    return (
+        <>
+            {tracks.map((url) => (
+                <button key={url} onClick={() => load(url, { autoplay: true })}>
+                    {url}
+                </button>
+            ))}
+            <button onClick={togglePlayPause}>{isPlaying ? "Pause" : "Play"}</button>
+        </>
+    )
+}
+```
+
+Each call to `load` replaces whatever was loaded before. The second argument accepts the
+[load options](/docs/loading-audio#load-options).
+
+## Loading from a value
+
+If you already know the file, pass its URL (and optionally the same options) straight to the hook:
+
+```tsx
+function Player({ src }: { src: string }) {
+    const { togglePlayPause, isPlaying } = useAudioPlayer(src, { autoplay: true })
+
+    return <button onClick={togglePlayPause}>{isPlaying ? "Pause" : "Play"}</button>
+}
+```
+
+Whenever `src` changes, the current sound stops and the new one loads, just as if you had called `load`.
+Used this way, the hook does not return `load`, so the two approaches can't be mixed by accident.
+
+> The options are read when a file loads. Changing them later does not affect the current sound; use the
+> controls instead, for example `setVolume` rather than a new `initialVolume`.
+
+## Cleanup
+
+When the component unmounts, its sound is stopped and released. You can also release it yourself with
+`cleanup()`, which resets every state value to its default.
+
+## StrictMode
+
+In development, React's StrictMode mounts components twice. The player is designed for this:
+only one sound is created and it plays once.
+
+## Try it
+
+The [Playground demo](/demos/playground) loads on demand, and the [Declarative demo](/demos/declarative)
+passes the URL to the hook.

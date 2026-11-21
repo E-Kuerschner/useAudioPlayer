@@ -7,20 +7,23 @@ All notable changes made to this project from v3.0.0 and up will be documented i
 Version 5 replaces howler.js with a purpose-built engine on the native Web Audio API.
 The package now has **zero runtime dependencies**. The hook's state and controls are unchanged.
 
+**Upgrading:** read the [migration guide](https://e-kuerschner.github.io/useAudioPlayer/docs/migrating-to-v5) and run
+`npx react-use-audio-player migrate src` to update your code automatically.
+
 ### Breaking 💣
 
 - `howler` is no longer a dependency. The `player` escape hatch is now an `AudioSound` instead of a `Howl`
   - modern API: getters (`state`, `isPlaying`, `position`, `volume`, ...) and methods (`play`, `seek`, `setVolume`, `setLoop`, ...) instead of Howler's overloaded getter/setter methods
   - `on`/`once`/`off` still work; `on`/`once` return an unsubscribe function, and listeners receive useful values (e.g. `seek` receives the position, `loaderror` receives an `AudioError`) instead of Howler sound ids
-- The `html5` load option is deprecated in favor of `stream` (`html5` still works as an alias)
 - Built for ES2020 (previously ES6)
 - After a load error the player reports `isUnloaded: true` instead of being stuck in `isLoading: true`
 - When autoplay is blocked by the browser, streamed playback is deferred until the user's first interaction (matching Web Audio) rather than setting `error`
 
 ### New Features 🚀
 
+- `npx react-use-audio-player migrate <paths>` codemod for upgrading from v4 (requires `typescript` in your project)
+- Documentation site with guides, API reference and a migration guide
 - Streamed audio (`stream: true`) now plays through the Web Audio graph too, so volume, mute and fades use the same sample-accurate gain automation as decoded audio. Servers without CORS headers fall back to direct playback
-
 - Changes made through `player` are always broadcast, so the hook's state can no longer desynchronize
 - Streamed audio paused or resumed outside the app (OS media controls, headphones unplugged) now updates `isPlaying`
 - Controls returned from the hook have stable identities across renders
@@ -29,9 +32,12 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 - Extension-less sources (such as stream URLs) no longer require `format`
 - `AudioError`, `AudioSound` and related types are exported
 
+### Deprecations
+
+- The `html5` load option is renamed `stream`. `html5` still works as an alias
+
 ### Fixes 🐛
 
-- `initialRate` is applied to streamed audio (it was reset when the element loaded)
 - `cleanup()` resets the state, as documented
 - Unloading one player no longer removes event listeners belonging to another player sharing the same src
 - Components only rerender when the snapshot actually changes
@@ -81,8 +87,9 @@ rewritten the internals to align with the best practices of modern React and piv
 
 ### New Features 🚀
 
+- `npx react-use-audio-player migrate <paths>` codemod for upgrading from v4 (requires `typescript` in your project)
+- Documentation site with guides, API reference and a migration guide
 - Streamed audio (`stream: true`) now plays through the Web Audio graph too, so volume, mute and fades use the same sample-accurate gain automation as decoded audio. Servers without CORS headers fall back to direct playback
-
 - New properties and methods on `AudioPlayer`
   - `isUnloaded`
   - explicit `loopOn`, `loopOff` functions

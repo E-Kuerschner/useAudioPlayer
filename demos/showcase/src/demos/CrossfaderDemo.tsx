@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { tracks } from "@/tracks"
 import { demoInfo } from "./registry"
 
-const info = demoInfo("/crossfader")
+const info = demoInfo("/demos/crossfader")
 const deckA = tracks[2]
 const deckB = tracks[0]
 

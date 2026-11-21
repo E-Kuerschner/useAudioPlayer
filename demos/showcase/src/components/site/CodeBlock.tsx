@@ -1,15 +1,19 @@
-import { useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { Check, Copy } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-type Props = { code: string; className?: string }
+type Props = { children: ReactNode; className?: string }
 
-/** Monospace code with a copy button */
-export function CodeBlock({ code, className }: Props) {
+/**
+ * Frame for code: a scrollable surface with a copy button.
+ * Wraps the highlighted <pre> produced at build time from MDX code fences.
+ */
+export function CodeBlock({ children, className }: Props) {
+    const ref = useRef<HTMLDivElement>(null)
     const [copied, setCopied] = useState(false)
 
     const copy = async () => {
-        await navigator.clipboard.writeText(code)
+        await navigator.clipboard.writeText(ref.current?.innerText.trim() ?? "")
         setCopied(true)
         setTimeout(() => setCopied(false), 1500)
     }
@@ -17,13 +21,16 @@ export function CodeBlock({ code, className }: Props) {
     return (
         <div
             className={cn(
-                "group relative rounded-[var(--radius)] border bg-secondary/60",
+                "group relative my-5 rounded-[var(--radius)] border bg-secondary/50 first:mt-0 last:mb-0",
                 className
             )}
         >
-            <pre className="overflow-x-auto p-4 pr-12 font-mono text-[13px] leading-relaxed">
-                <code>{code}</code>
-            </pre>
+            <div
+                ref={ref}
+                className="overflow-x-auto p-4 pr-12 font-mono text-[13px] leading-relaxed [&_pre]:!m-0 [&_pre]:!bg-transparent"
+            >
+                {children}
+            </div>
             <button
                 type="button"
                 onClick={copy}

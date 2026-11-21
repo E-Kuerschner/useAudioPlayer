@@ -17,6 +17,7 @@
       "require": "./dist/index.cjs"
     }
   },
+  "bin": "dist/cli/migrate.js",
   "author": "E-Kuerschner",
   "repository": {
     "type": "git",
@@ -34,9 +35,9 @@
     "web-audio-api"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --sourcemap --minify --target es2020",
+    "build": "tsup",
     "g:build-package": "yarn --cwd $PROJECT_CWD/packages/react-use-audio-player build",
-    "build-watch": "tsup src/index.ts --format esm,cjs --dts --sourcemap --target es2020 --watch",
+    "build-watch": "tsup --watch",
     "lint": "tsc",
     "prepublish": "yarn build",
     "release": "yarn npm publish && echo 'Remember to push new commit/tags to Github'",
@@ -44,6 +45,7 @@
     "test-watch": "vitest"
   },
   "devDependencies": {
+    "@types/node": "^22.13.1",
     "@types/react": "^18.0.0",
     "@types/react-dom": "^18.0.0",
     "@vitest/browser-playwright": "5.0.5",
@@ -56,6 +58,12 @@
     "vitest-browser-react": "2.3.0"
   },
   "peerDependencies": {
-    "react": ">=18.0.0"
+    "react": ">=18.0.0",
+    "typescript": ">=4.7"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   }
 }

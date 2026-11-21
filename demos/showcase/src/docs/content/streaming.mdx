@@ -1,0 +1,52 @@
+By default the whole file is downloaded and decoded before it plays. That gives seamless loops and precise timing,
+but for long files it means waiting, and live radio, which never finishes downloading, can't play at all.
+
+Set `stream: true` to start playing as soon as enough audio has arrived:
+
+```tsx
+const { load } = useAudioPlayer()
+
+load("https://stream.toohotradio.net/128", { stream: true, autoplay: true })
+```
+
+## When to use it
+
+| | Default | `stream: true` |
+| --- | --- | --- |
+| Playback starts | once the whole file has downloaded | almost immediately |
+| Memory | the whole decoded file (roughly 20 MB per minute of stereo audio) | a small buffer |
+| Live streams | not possible | supported |
+| Loops | seamless | a very short gap at the loop point |
+| Timing | sample accurate | close, but not exact |
+| Changing the rate | changes the pitch, like a record | keeps the pitch |
+
+**Use the default** for sound effects, short clips, and music that must loop seamlessly.
+**Use `stream: true`** for songs, podcasts, long recordings and live radio.
+
+Everything else works the same either way: volume, mute, fades, callbacks and state.
+
+## Live streams
+
+A live stream never ends, so its `duration` is `Infinity` and `seek` does nothing. Hide or disable your seek bar for it:
+
+```tsx
+const { duration } = useAudioPlayerContext()
+const isLive = duration === Infinity
+```
+
+Stopping a live stream with `stop()` also stops the download. Playing again reconnects to the stream.
+
+## URLs without an extension
+
+Stream URLs often have no file extension (for example `https://example.com/live`). That's fine: the browser works out
+the format when the audio arrives. See [Formats](/docs/loading-audio#formats).
+
+## CORS
+
+Streams from another domain play whether or not the server sends CORS headers.
+Without them, fades are less smooth, because the browser does not let the page process that audio directly.
+
+## Try it
+
+The [Live stream demo](/demos/streaming) plays internet radio, and the [Playground](/demos/playground) has a
+**Stream** switch so you can compare both modes with the same tracks.

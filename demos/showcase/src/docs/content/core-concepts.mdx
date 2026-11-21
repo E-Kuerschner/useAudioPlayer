@@ -1,0 +1,47 @@
+## Players
+
+A **player** controls one sound at a time. `useAudioPlayer` creates a player that belongs to the component that
+called it, and `AudioPlayerProvider` creates one that a whole subtree of components can share.
+
+Loading a new file into a player replaces the old one: the previous sound stops and is released.
+To play several sounds at once, such as two tracks in a crossfader, use one player per sound.
+
+## State
+
+Every player exposes the current state of its sound as plain values:
+
+```tsx
+const { isReady, isPlaying, duration, volume, isMuted, isLooping, error } = useAudioPlayer("/song.mp3")
+```
+
+State only changes when the sound does (loading finishes, playback starts, the volume changes, and so on),
+and only then does your component re-render. The full list is in the [AudioPlayer reference](/docs/audio-player#state).
+
+### The playhead position is not state
+
+The current position changes continuously while audio plays. Storing it in state would re-render your components
+dozens of times per second whether or not they show it. Instead, call `getPosition()` when you need it,
+for example once per animation frame in a seek bar. See [Tracking the playhead](/docs/recipes#tracking-the-playhead).
+
+## Controls
+
+Players also return functions such as `play`, `pause`, `seek`, `setVolume` and `fade`. Call them from event
+handlers or effects; the state above updates to match. These functions keep the same identity between renders,
+so they are safe to pass to memoized components or list as effect dependencies.
+
+Controls can be called at any time:
+
+- **Before the audio has loaded**, `play()` and `seek()` are remembered and applied once loading finishes.
+- **Before the user has interacted with the page**, browsers block audio. Playback you request is deferred
+  until their first click or key press. See [Autoplay](/docs/autoplay).
+- **With nothing loaded**, controls do nothing.
+
+## Lifecycle
+
+| Event | What happens |
+| --- | --- |
+| A file is loaded | `isLoading` is `true` until it can play, then `isReady` becomes `true` |
+| Loading fails | `error` explains why and `isUnloaded` is `true` |
+| Playback reaches the end | the playhead returns to the start, so `isStopped` is `true` (unless looping) |
+| A new file is loaded | the previous sound stops and is released |
+| The component unmounts | the sound stops and is released |

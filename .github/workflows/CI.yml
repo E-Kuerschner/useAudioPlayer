@@ -44,5 +44,7 @@ jobs:
         run: yarn install
       - name: Install Chromium
         run: yarn workspace react-use-audio-player playwright install --with-deps chromium
+      - name: Build package
+        run: yarn g:build-package
       - name: Run browser tests
         run: yarn workspace react-use-audio-player test

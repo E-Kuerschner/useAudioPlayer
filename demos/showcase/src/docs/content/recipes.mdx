@@ -1,0 +1,109 @@
+## Tracking the playhead
+
+The position is not part of the player's state (see [Core concepts](/docs/core-concepts#the-playhead-position-is-not-state)).
+Read it once per animation frame in the component that displays it, so only that component re-renders:
+
+```tsx
+import { useEffect, useState } from "react"
+
+function usePlaybackPosition(getPosition: () => number) {
+    const [position, setPosition] = useState(0)
+
+    useEffect(() => {
+        let frame = requestAnimationFrame(function tick() {
+            setPosition(getPosition())
+            frame = requestAnimationFrame(tick)
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [getPosition])
+
+    return position
+}
+```
+
+## A seek bar
+
+```tsx
+function SeekBar() {
+    const { getPosition, seek, duration } = useAudioPlayerContext()
+    const position = usePlaybackPosition(getPosition)
+
+    if (duration === Infinity) return <span>LIVE</span>
+
+    return (
+        <input
+            type="range"
+            aria-label="Seek"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={position}
+            onChange={(event) => seek(Number(event.target.value))}
+        />
+    )
+}
+```
+
+## Loading states
+
+```tsx
+const { isLoading, isReady, error, togglePlayPause, isPlaying } = useAudioPlayer("/song.mp3")
+
+if (error) return <p role="alert">{error}</p>
+if (isLoading) return <Spinner />
+
+return (
+    <button disabled={!isReady} onClick={togglePlayPause}>
+        {isPlaying ? "Pause" : "Play"}
+    </button>
+)
+```
+
+## Fading in and out
+
+`fade(from, to, milliseconds)` changes the volume smoothly:
+
+```tsx
+const { fade, volume } = useAudioPlayer("/song.mp3")
+
+// fade out over 3 seconds
+fade(volume, 0, 3000)
+```
+
+The `volume` state updates when the fade finishes. Pausing or stopping ends a fade early at its target volume,
+and calling `setVolume` cancels it.
+
+To fade out and then pause, pause from the sound's `fade` event:
+
+```tsx
+const { fade, pause, volume, player } = useAudioPlayer("/song.mp3")
+
+const fadeOutAndPause = () => {
+    player?.once("fade", () => pause())
+    fade(volume, 0, 2000)
+}
+```
+
+## Crossfading between two tracks
+
+Use one player per track and set their volumes from a single slider. An equal-power curve keeps the loudness constant
+across the slider:
+
+```tsx
+const deckA = useAudioPlayer("/a.mp3", { loop: true })
+const deckB = useAudioPlayer("/b.mp3", { loop: true })
+
+const setMix = (mix: number) => {
+    // mix goes from 0 (only A) to 1 (only B)
+    deckA.setVolume(Math.cos((mix * Math.PI) / 2))
+    deckB.setVolume(Math.sin((mix * Math.PI) / 2))
+}
+```
+
+The [Crossfader demo](/demos/crossfader) is built this way.
+
+## Server rendering
+
+The hooks work in server-rendered apps (Next.js, Remix, React Router and others). On the server nothing is loaded and
+every state value has its default (`isUnloaded` is `true`). Audio loads in the browser after hydration, so render a
+loading or disabled state until `isReady` is `true`.
