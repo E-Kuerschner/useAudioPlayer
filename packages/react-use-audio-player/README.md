@@ -345,7 +345,7 @@ If `play()` is called (or `autoplay` is set) before that happens, playback is de
 
 By default a sound is fully downloaded and decoded before it plays, which gives sample-accurate playback and gapless loops.
 For live streams, or to start long files immediately, set `stream: true`: playback begins while the audio downloads.
-Streamed audio still flows through the same Web Audio graph, so volume, mute and fades behave identically.
+Volume, mute and fades work the same either way.
 Live streams report a `duration` of `Infinity` and cannot be seeked.
 
 ```tsx
@@ -357,9 +357,8 @@ load("https://stream.toohotradio.net/128", {
 })
 ```
 
-**CORS:** cross-origin audio must be served with CORS headers to be decoded by Web Audio.
-For streams from servers without CORS headers, the player falls back to playing the stream directly,
-which still works but bypasses the Web Audio graph.
+**CORS:** audio from another origin should be served with CORS headers.
+Without them, regular sounds fail to load; streams still play, but fades fall back to a less precise timer-based ramp.
 
 ### Recipe: AudioSound escape hatch
 

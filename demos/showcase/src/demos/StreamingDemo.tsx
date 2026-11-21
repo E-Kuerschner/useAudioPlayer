@@ -65,13 +65,13 @@ export function StreamingDemo() {
                 </Panel>
 
                 <Callout>
-                    <strong>Streams still play through Web Audio.</strong>
+                    <strong>Playback starts while the audio downloads.</strong>
                     <span>
-                        With <code className="font-mono">stream: true</code> playback starts while
-                        the audio downloads, and it is routed through the same Web Audio graph as
-                        decoded files, so volume, mute and fades work the same way. A live stream
-                        has no end, so its duration is <code className="font-mono">Infinity</code>{" "}
-                        and it cannot be seeked.
+                        Loading with <code className="font-mono">stream: true</code> starts playback
+                        without waiting for the whole file. A live stream never ends, so its{" "}
+                        <code className="font-mono">duration</code> is{" "}
+                        <code className="font-mono">Infinity</code> and seeking is disabled.
+                        Volume, mute and fades work just like any other sound.
                     </span>
                 </Callout>
 

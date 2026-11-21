@@ -33,7 +33,7 @@ export const demos: DemoInfo[] = [
         path: "/streaming",
         title: "Live stream",
         description:
-            "Internet radio that starts playing immediately, while still flowing through Web Audio.",
+            "Internet radio that starts playing right away, without waiting for a download to finish.",
         icon: Radio
     }
 ]
