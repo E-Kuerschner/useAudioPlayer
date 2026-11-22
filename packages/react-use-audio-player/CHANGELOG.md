@@ -38,6 +38,7 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 
 ### Fixes 🐛
 
+- The package is marked `"use client"`, so `AudioPlayerProvider` can be used in React Server Components such as a Next.js App Router layout (previously the build failed with `createContext is not a function`)
 - `cleanup()` resets the state, as documented
 - Unloading one player no longer removes event listeners belonging to another player sharing the same src
 - Components only rerender when the snapshot actually changes

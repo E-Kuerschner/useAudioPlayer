@@ -44,7 +44,7 @@ function PlayButton() {
 - **Share one sound** across components with `AudioPlayerProvider` and `useAudioPlayerContext`
 - **Streaming**: start long files and live radio immediately with `stream: true`
 - **Handles browser autoplay rules**: blocked playback starts on the user's first interaction
-- **Zero dependencies**, written in TypeScript, safe for server rendering and React StrictMode
+- **Zero dependencies**, written in TypeScript, works with server rendering (including the Next.js App Router) and React StrictMode
 
 ## API at a glance
 

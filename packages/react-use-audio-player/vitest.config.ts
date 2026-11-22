@@ -14,7 +14,7 @@ export default defineConfig({
                 test: {
                     name: "browser",
                     include: ["test/**/*.test.{ts,tsx}"],
-                    exclude: ["test/cli/**"],
+                    exclude: ["test/cli/**", "test/ssr/**"],
                     browser: {
                         enabled: true,
                         headless: true,
@@ -24,11 +24,11 @@ export default defineConfig({
                 }
             },
             {
-                // the migration codemod is a Node CLI
+                // the migration codemod CLI, and server rendering (no browser globals)
                 extends: true,
                 test: {
                     name: "node",
-                    include: ["test/cli/**/*.test.ts"],
+                    include: ["test/cli/**/*.test.ts", "test/ssr/**/*.test.tsx"],
                     environment: "node"
                 }
             }

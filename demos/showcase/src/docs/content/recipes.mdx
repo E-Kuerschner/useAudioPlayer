@@ -104,6 +104,40 @@ The [Crossfader demo](/demos/crossfader) is built this way.
 
 ## Server rendering
 
-The hooks work in server-rendered apps (Next.js, Remix, React Router and others). On the server nothing is loaded and
-every state value has its default (`isUnloaded` is `true`). Audio loads in the browser after hydration, so render a
-loading or disabled state until `isReady` is `true`.
+The hooks work in server-rendered apps. This is tested with Next.js (App Router) and Remix.
+
+On the server nothing is loaded and every state value has its default (`isUnloaded` is `true`). Audio starts loading
+in the browser after hydration, so the server HTML and the first client render match. Render a disabled or loading
+state until `isReady` is `true`.
+
+### React Server Components (Next.js App Router)
+
+The package is marked as client code, so `AudioPlayerProvider` can be placed directly in a Server Component such as
+a root layout. The hooks, like all React hooks, can only be called from Client Components, so add `"use client"` to
+the components that call `useAudioPlayer` or `useAudioPlayerContext`:
+
+```tsx
+// app/layout.tsx (a Server Component)
+import { AudioPlayerProvider } from "react-use-audio-player"
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <html lang="en">
+            <body>
+                <AudioPlayerProvider>{children}</AudioPlayerProvider>
+            </body>
+        </html>
+    )
+}
+```
+
+```tsx
+// app/PlayButton.tsx
+"use client"
+import { useAudioPlayerContext } from "react-use-audio-player"
+
+export function PlayButton() {
+    const { togglePlayPause, isPlaying } = useAudioPlayerContext()
+    return <button onClick={togglePlayPause}>{isPlaying ? "Pause" : "Play"}</button>
+}
+```

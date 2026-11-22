@@ -8,7 +8,10 @@ export default defineConfig([
         dts: true,
         sourcemap: true,
         minify: true,
-        target: "es2020"
+        target: "es2020",
+        // hooks and context only work in Client Components; this lets React Server Component
+        // frameworks (e.g. the Next.js App Router) import the package from server code such as layouts
+        banner: { js: '"use client";' }
     },
     {
         // the `npx react-use-audio-player migrate` codemod
