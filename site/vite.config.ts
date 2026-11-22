@@ -46,7 +46,10 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            "@": path.resolve(__dirname, "./src")
-        }
+            "@": path.resolve(__dirname, "./src"),
+            // the site uses the library's source directly (the repo root), so edits hot reload
+            "react-use-audio-player": path.resolve(__dirname, "../src/index.ts")
+        },
+        dedupe: ["react", "react-dom"]
     }
 })

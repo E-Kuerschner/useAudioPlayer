@@ -4,53 +4,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Yarn v4 monorepo for the `react-use-audio-player` package, a React hook library for building custom audio playback controls. The package ships its own dependency-free audio engine built on the Web Audio API (decoded buffers by default, or progressive streaming via a media element routed into the same Web Audio graph) and provides React state synchronization with audio playback.
+This repository is the `react-use-audio-player` package, a React hook library for building custom audio playback controls. The package ships its own dependency-free audio engine built on the Web Audio API (decoded buffers by default, or progressive streaming via a media element routed into the same Web Audio graph) and provides React state synchronization with audio playback.
+
+The repository root is the package itself. The project website (docs + demos) lives in `site/`, the only Yarn workspace.
 
 ## Development Environment Setup
 
 1. Use Node.js version specified in `.nvmrc` (v22.12.0)
 2. Enable corepack: `corepack enable`
-3. Install dependencies: `yarn install`
-4. The project uses Yarn v4 with workspaces enabled
+3. Install dependencies: `yarn install` (installs the library and `site/`)
+4. First time only, for tests: `yarn playwright install chromium`
 
 ## Common Commands
 
-### Building and Development
-- `yarn g:build-package` - Build the react-use-audio-player package from anywhere in the monorepo
-- `yarn workspace react-use-audio-player build` - Build the main package directly
-- `yarn workspace react-use-audio-player build-watch` - Build in watch mode
-- `yarn workspace react-use-audio-player lint` - TypeScript type checking (no ESLint, just `tsc`)
-- `yarn workspace react-use-audio-player test` - Browser tests (Vitest browser mode + Playwright Chromium). First run: `yarn workspace react-use-audio-player playwright install chromium`
+Run everything from the repository root:
 
-### Linting and Quality
-- `yarn lint-all` - Run lint across all workspaces
-- `yarn constraints` - Enforce Yarn workspace constraints
+- `yarn build` / `yarn build-watch` - Build the library and the CLI into `dist/`
+- `yarn lint` - TypeScript type checking of the library and tests (no ESLint, just `tsc`)
+- `yarn lint-all` - Lint the library and the site (also the pre-commit hook)
+- `yarn test` - All tests. Browser project: Vitest browser mode + Playwright Chromium. Node project: codemod and server rendering. Some Node tests use `dist/`, so build first
+- `yarn site` - Website dev server; uses the library source directly, so library edits hot reload
+- `yarn site:build` - Build the static website into `site/dist`
+- `yarn release` - Publish to npm (`prepack` builds first)
 
-### Demo Applications
-- `yarn workspace showcase start` - Run the showcase demo
-- `yarn workspace global-audio start` - Run the global audio demo
-- `yarn workspace remix-app dev` - Run the Remix demo
+## Website
 
-### Docs and demo site
-- `demos/showcase` is the project website (docs + demos), deployed to GitHub Pages by `.github/workflows/deploy-demo.yml`
-- Docs are MDX pages in `demos/showcase/src/docs/content`, registered in `src/docs/registry.ts` (drives the sidebar and prev/next links)
-- The package README is intentionally short and links to the site; keep detailed documentation on the site
-
-### Release
-- `yarn workspace react-use-audio-player release` - Publish the package to npm
+- `site/` is the project website (docs + interactive demos), deployed to GitHub Pages by `.github/workflows/deploy-site.yml`
+- Docs are MDX pages in `site/src/docs/content`, registered in `site/src/docs/registry.ts` (drives the sidebar and prev/next links)
+- Demos are in `site/src/demos`, registered in `site/src/demos/registry.ts`
+- The README is published to npm and is intentionally short; keep detailed documentation on the site
+- Contributor setup lives in `CONTRIBUTING.md`
 
 ## Architecture
 
-### Monorepo Structure
-- `packages/react-use-audio-player/` - Main package source
-- `demos/` - Example applications showcasing the package
-  - `showcase/` - Comprehensive demo with multiple use cases
-  - `global-audio/` - Global audio context example
-  - `remix-app/` - Remix framework integration example
-
 ### Core Package Architecture
 
-The main package (`packages/react-use-audio-player/`) has a simple but effective architecture:
+The package source has a simple but effective architecture:
 
 - **`src/index.ts`** - Main export file
 - **`src/useAudioPlayer.ts`** - Primary hook implementation
@@ -83,20 +72,18 @@ The main package (`packages/react-use-audio-player/`) has a simple but effective
 
 ## Workspace Configuration
 
-The monorepo enforces:
-- Consistent dependency versions across workspaces (via yarn.config.cjs constraints)
-- Workspace protocol usage for internal dependencies
-- Pre-commit hooks run linting across all workspaces
+- Yarn 4 with `nodeLinker: node-modules`; the root package lists `site` as its only workspace
+- `site` imports `react-use-audio-player` from the library source via an alias (`site/vite.config.ts`) and a matching TypeScript path (`site/tsconfig.app.json`). Yarn's node-modules linker cannot link the root workspace into a child workspace, so there is no package dependency
+- Pre-commit hook (husky) runs `yarn lint-all`
 
 ## Package Dependencies
 
 - **Runtime**: none; `react` is a peer dependency
 - **Build**: `tsup`, `typescript`
-- **Testing**: `vitest` browser mode with `@vitest/browser-playwright` and `vitest-browser-react` (tests in `packages/react-use-audio-player/test`)
+- **Testing**: `vitest` browser mode with `@vitest/browser-playwright` and `vitest-browser-react` (tests in `test/`)
 
 ## Development Notes
 
 - The package is side-effect free (`"sideEffects": false`)
 - Supports React 18+ as peer dependency
 - Built for ES2020+ environments
-- Uses modern Yarn features including constraints and workspace protocols

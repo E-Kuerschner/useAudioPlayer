@@ -1,18 +1,16 @@
 {
-    // this config is only for extending in child apps/packages
-    // in the future we could consider including Typescript Project References
-    "files": [],
+    "include": ["./src", "./test", "./vitest.config.ts", "./tsup.config.ts"],
     "compilerOptions": {
         "noEmit": true,
-        "declaration": false,
+        "jsx": "react-jsx",
+        "lib": ["dom", "esnext"],
+        "target": "ES2020",
+        // tsup handles the module resolution and outputs so can use full modern features in TS
+        "module": "esnext",
+        "moduleResolution": "Bundler",
+        "verbatimModuleSyntax": true,
         "esModuleInterop": true,
-        "alwaysStrict": true,
         "strict": true,
-        "noImplicitAny": true,
-        "strictNullChecks": true,
-        "strictFunctionTypes": true,
-        "strictPropertyInitialization": true,
-        "noImplicitThis": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
         "noImplicitReturns": true,

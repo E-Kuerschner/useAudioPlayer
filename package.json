@@ -1,39 +1,84 @@
 {
-    "workspaces": [
-        "packages/*",
-        "demos/*"
-    ],
-    "private": true,
-    "packageManager": "yarn@4.6.0",
-    "description": "monorepo for react-use-audio-player",
-    "author": "E-Kuerschner",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/E-Kuerschner/useAudioPlayer"
-    },
-    "scripts": {
-        "prepare": "husky",
-        "lint-all": "yarn workspaces foreach --all run lint",
-        "version": "yarn workspace react-use-audio-player version",
-        "release": "yarn workspace react-use-audio-player release"
-    },
-    "devDependencies": {
-        "@yarnpkg/types": "^4.0.0",
-        "husky": "^9.0.0",
-        "prettier": "^3.4.2"
-    },
-    "resolutions": {
-        "cookie": "^0.7.1",
-        "qs": "^6.15.0"
-    },
-    "resolutionComments": {
-        "cookie": "GHSA-pxg6-pf52-xh8x: force patched cookie across all transitive deps (express, @cypress/request, etc.)",
-        "qs": "CVE-2022-24999 / GHSA-hrpp-h998-j3pp: prototype pollution; cypress@4 pulled in vulnerable qs versions"
-    },
-    "prettier": {
-        "tabWidth": 4,
-        "printWidth": 80,
-        "semi": false,
-        "trailingComma": "none"
+  "name": "react-use-audio-player",
+  "version": "5.0.0",
+  "description": "React hook for building custom audio playback controls",
+  "license": "MIT",
+  "author": "E-Kuerschner",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/E-Kuerschner/useAudioPlayer"
+  },
+  "keywords": [
+    "react",
+    "hooks",
+    "react-hooks",
+    "audio",
+    "player",
+    "sound",
+    "web-audio",
+    "web-audio-api"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
     }
+  },
+  "bin": "dist/cli/migrate.js",
+  "workspaces": [
+    "site"
+  ],
+  "packageManager": "yarn@4.6.0",
+  "scripts": {
+    "build": "tsup",
+    "build-watch": "tsup --watch",
+    "lint": "tsc",
+    "lint-all": "yarn workspaces foreach --all run lint",
+    "test": "vitest run",
+    "test-watch": "vitest",
+    "site": "yarn workspace site start",
+    "site:build": "yarn workspace site build",
+    "prepare": "husky",
+    "prepack": "yarn build",
+    "release": "yarn npm publish && echo 'Remember to push new commit/tags to Github'"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "typescript": ">=4.7"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
+    "@vitest/browser-playwright": "5.0.5",
+    "husky": "^9.0.0",
+    "playwright": "1.64.1",
+    "prettier": "^3.4.2",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.3",
+    "vite": "^6.4.1",
+    "vitest": "5.0.5",
+    "vitest-browser-react": "2.3.0"
+  },
+  "prettier": {
+    "tabWidth": 4,
+    "printWidth": 80,
+    "semi": false,
+    "trailingComma": "none"
+  }
 }

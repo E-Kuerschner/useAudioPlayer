@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 import { Link, NavLink } from "react-router-dom"
-import { AudioWaveform, BookOpen, Github } from "lucide-react"
+import { AudioWaveform, Github } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { DOCS_URL, GITHUB_URL } from "@/links"
+import { GITHUB_URL } from "@/links"
 
 /** The frame shared by every page: header with navigation, content column and footer */
 export function SiteShell({ children }: { children: ReactNode }) {
@@ -39,9 +39,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
                         ))}
                     </nav>
                     <div className="flex items-center gap-1">
-                        <IconLink href={DOCS_URL} label="Documentation">
-                            <BookOpen />
-                        </IconLink>
                         <IconLink href={GITHUB_URL} label="GitHub repository">
                             <Github />
                         </IconLink>

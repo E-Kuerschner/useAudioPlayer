@@ -24,8 +24,8 @@ jobs:
       - name: Install Deps
         run: yarn install
       - name: Build package
-        run: yarn g:build-package
-      - name: Typecheck
+        run: yarn build
+      - name: Typecheck and lint (library and site)
         run: yarn lint-all
 
   test:
@@ -43,8 +43,8 @@ jobs:
       - name: Install Deps
         run: yarn install
       - name: Install Chromium
-        run: yarn workspace react-use-audio-player playwright install --with-deps chromium
+        run: yarn playwright install --with-deps chromium
       - name: Build package
-        run: yarn g:build-package
-      - name: Run browser tests
-        run: yarn workspace react-use-audio-player test
+        run: yarn build
+      - name: Run tests
+        run: yarn test
