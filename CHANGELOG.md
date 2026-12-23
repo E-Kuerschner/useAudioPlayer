@@ -49,7 +49,6 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 
 ### Other
 
-- Acceptance tests in `test/acceptance` run against both the published v4 package and v5, checking the actual sound output
 - Cypress integration tests replaced with Vitest browser-mode tests run in headless Chromium (`yarn workspace react-use-audio-player test`)
 
 ## 4.0.2 (2025-03-16)

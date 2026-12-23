@@ -56,9 +56,11 @@ as the hook's state. The same files run against two versions, as separate Vitest
 - **v4**: the published package, installed as `react-use-audio-player-v4`. Passing here proves the tests describe v4 correctly.
 - **v5**: the code in `src/`. Passing here proves the behavior was kept.
 
-Both are part of `yarn test`. To run one side:
+This suite lives on its own branch as a one-time verification of the v5 rewrite. To repeat it, follow [Setup](#setup),
+then run each side:
 
 ```bash
+yarn playwright install chromium   # first time only
 yarn vitest run --project 'acceptance-v4*'
 yarn vitest run --project 'acceptance-v5*'
 ```

@@ -351,6 +351,22 @@ describe.each(ENGINES)("useAudioPlayer with $name", ({ stream }) => {
     })
 })
 
+it("streams files the browser does not let the page download, such as other domains without CORS headers", async () => {
+    const fetchSpy = vi
+        .spyOn(window, "fetch")
+        .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    const { result, act } = await renderPlayer()
+    await act(() =>
+        result.current.load(createToneUrl(LONG), { autoplay: true })
+    )
+
+    await expect.poll(() => result.current.isPlaying).toBe(true)
+    await expect.poll(() => result.current.getPosition()).toBeGreaterThan(0.2)
+    expect(result.current.player?.engineKind).toBe("stream")
+    expect(result.current.error).toBeUndefined()
+    fetchSpy.mockRestore()
+})
+
 it("treats the deprecated html5 option as stream", async () => {
     const { result, act } = await renderPlayer()
     await act(() => result.current.load(createToneUrl(LONG), { html5: true }))

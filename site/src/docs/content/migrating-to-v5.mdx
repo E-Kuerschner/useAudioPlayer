@@ -2,8 +2,7 @@ Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine 
 Web Audio API. The package now has no dependencies at all.
 
 **For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
-`useAudioPlayerContext` works as before. The same [acceptance tests](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/test/acceptance)
-run in a real browser against both v4 and v5, and check the sound that comes out as well as the state. Upgrades need attention in four cases:
+`useAudioPlayerContext` works as before. Upgrades need attention in four cases:
 
 1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
 2. You import `howler` yourself, relying on this package to install it.
