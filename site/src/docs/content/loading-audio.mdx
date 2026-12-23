@@ -59,7 +59,7 @@ is downloaded before it can play; for long files use [`stream: true`](/docs/stre
 
 ## Errors
 
-If a file can't be loaded (it doesn't exist, the format isn't supported, or the server blocks it) the player sets
+If a file can't be loaded (it doesn't exist, the format isn't supported, or the server can't be reached) the player sets
 `error` to `"Failed to load audio source"`, `isUnloaded` becomes `true`, and the underlying error is logged to the console.
 If playback fails after loading, `error` is `"Failed to play audio source"`.
 
@@ -76,6 +76,6 @@ Loading another file clears the error. To inspect the underlying cause, listen t
 
 ### Cross-origin files
 
-Files on another domain must be served with [CORS headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)
-(`Access-Control-Allow-Origin`). Without them the browser refuses to let the page read the audio and loading fails.
-Streams are the exception: they still play, with [some limitations](/docs/streaming#cors).
+Files on another domain should be served with [CORS headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)
+(`Access-Control-Allow-Origin`). Without them the browser refuses to let the page read the audio, so the file is
+[streamed](/docs/streaming) instead, even without `stream: true`. It still plays, with [some limitations](/docs/streaming#cors).
