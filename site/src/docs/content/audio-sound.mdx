@@ -1,0 +1,80 @@
+Each loaded file is an `AudioSound`. The player's `player` property gives you direct access to it for anything the
+hook doesn't cover, such as listening to events or reading the volume part-way through a fade.
+
+```tsx
+const { player } = useAudioPlayer("/song.mp3")
+
+useEffect(() => {
+    if (!player) return
+    // `on` returns a function that removes the listener
+    return player.on("seek", (position) => console.log(`Moved to ${position}s`))
+}, [player])
+```
+
+Changes made through the sound are reflected in the player's state, so the two never disagree.
+`player` is `null` until a file is loaded, and becomes a new object each time a new file loads.
+
+## Properties
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `src` | `string` | URL of the file |
+| `state` | `"unloaded" \| "loading" \| "loaded"` | Loading progress |
+| `isPlaying` | `boolean` | Audio is playing |
+| `position` | `number` | Playhead position in seconds |
+| `duration` | `number` | Length in seconds; `Infinity` for live streams |
+| `volume` | `number` | Current volume. Unlike the player's state, it changes continuously during a fade |
+| `muted` | `boolean` | Muted |
+| `rate` | `number` | Playback rate |
+| `loop` | `boolean` | Looping |
+| `engineKind` | `"buffer" \| "stream"` | `"stream"` when loaded with `stream: true` or from [another domain without CORS headers](/docs/loading-audio#cross-origin-files), otherwise `"buffer"` |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `play()` | Starts or resumes playback |
+| `pause()` | Pauses |
+| `stop()` | Stops and returns to the start |
+| `seek(seconds)` | Moves the playhead |
+| `setVolume(volume)` | Sets the volume from `0` to `1` |
+| `setMuted(muted)` | Mutes or unmutes |
+| `setRate(rate)` | Sets the playback rate |
+| `setLoop(loop)` | Turns looping on or off |
+| `fade(from, to, milliseconds)` | Fades the volume |
+| `unload()` | Stops and releases the sound. Prefer the player's `cleanup()`, which also resets its state |
+| `on(event, listener)` | Adds a listener. Returns a function that removes it |
+| `once(event, listener)` | Adds a listener that runs once. Returns a function that removes it |
+| `off(event?, listener?)` | Removes one listener, every listener for an event, or every listener |
+
+## Events
+
+| Event | Listener arguments | Emitted when |
+| --- | --- | --- |
+| `load` | | the file has loaded |
+| `loaderror` | `error: AudioError` | the file failed to load |
+| `play` | | playback starts, including at the start of every loop |
+| `playerror` | `error: AudioError` | playback failed to start |
+| `pause` | | playback pauses |
+| `stop` | | playback stops |
+| `end` | | playback reaches the end, on every loop when looping |
+| `seek` | `position: number` | the playhead moved |
+| `volume` | `volume: number` | the volume changed |
+| `mute` | `muted: boolean` | muted or unmuted |
+| `rate` | `rate: number` | the rate changed |
+| `loop` | `loop: boolean` | looping was turned on or off |
+| `fade` | `volume: number` | a fade finished or was ended early |
+| `unload` | | the sound was released |
+
+## AudioError
+
+`loaderror` and `playerror` listeners receive an `AudioError`. Its `kind` is `"load"` or `"play"`, and the original
+browser error (a network failure, an unsupported format, a blocked request) is available as `cause`.
+
+```tsx
+import { AudioError } from "react-use-audio-player"
+
+player.on("loaderror", (error) => {
+    console.log(error.kind, error.message, error.cause)
+})
+```

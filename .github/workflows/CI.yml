@@ -2,11 +2,11 @@ name: CI
 on:
   push:
     branches:
-      - "*"
+      - "**"
   pull_request:
     types: [opened, synchronize]
     branches:
-      - "*"
+      - "**"
 
 jobs:
   typecheck:
@@ -24,11 +24,11 @@ jobs:
       - name: Install Deps
         run: yarn install
       - name: Build package
-        run: yarn g:build-package
-      - name: Typecheck
+        run: yarn build
+      - name: Typecheck and lint (library and site)
         run: yarn lint-all
 
-  cypress:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -42,11 +42,9 @@ jobs:
         run: corepack enable
       - name: Install Deps
         run: yarn install
+      - name: Install Chromium
+        run: yarn playwright install --with-deps chromium
       - name: Build package
-        run: yarn g:build-package
-      - name: Cypress run
-        uses: cypress-io/github-action@v6
-        with:
-          working-directory: packages/react-use-audio-player
-          start: yarn demo:global-audio:start
-          wait-on: http://localhost:1234/
+        run: yarn build
+      - name: Run tests
+        run: yarn test

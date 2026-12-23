@@ -1,0 +1,258 @@
+Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine built directly on the browser's
+Web Audio API. The package now has no dependencies at all.
+
+**For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
+`useAudioPlayerContext` works as before. Upgrades need attention in four cases:
+
+1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
+2. You import `howler` yourself, relying on this package to install it.
+3. You load the package with `require()`, or run tests with Jest. It is now [published as ES modules only](#es-modules-only).
+4. You bundle to CommonJS and leave dependencies out of the bundle, or you still use webpack 4. See [Bundling to CommonJS](#bundling-to-commonjs) and [webpack 4](#webpack-4).
+
+## Upgrade steps
+
+### 1. Install v5
+
+```bash
+npm install react-use-audio-player@5
+```
+
+If you had `@types/howler` installed only for this package, you can remove it.
+
+### 2. Run the codemod
+
+v5 ships with a command that updates your code. Commit your work first so you can review the changes, then run it on your source folder:
+
+```bash
+npx react-use-audio-player migrate src --dry-run   # preview
+npx react-use-audio-player migrate src             # apply
+```
+
+It parses JavaScript and TypeScript (including JSX) using the `typescript` package from your project, so install that
+first if you don't have it (`npm install -D typescript`). Your formatting and comments are preserved.
+
+**What it changes:**
+
+- Howler method calls on the `player` become their AudioSound equivalents (see the [table below](#the-player-escape-hatch)),
+  for example `player.volume(0.5)` becomes `player.setVolume(0.5)` and `player.seek()` becomes `player.position`.
+- The `html5` load option is renamed to `stream`.
+- `import { Howl } from "howler"`, when it is only used as a type, becomes `import type { AudioSound } from "react-use-audio-player"`.
+
+**What it reports for you to review**, with file and line:
+
+- Howler features that AudioSound doesn't have: sound ids, sprites, spatial audio and internals such as `_sounds`.
+- Event listeners that take parameters, since the arguments changed (see [Events](#events)).
+- Chained `player.on(...).on(...)` calls.
+- Other direct imports of `howler`.
+
+The codemod follows the `player` returned by the hooks within each file. If you pass `player` to other components
+or functions, check those uses by hand.
+
+### 3. Review and test
+
+Run your type checker and tests. TypeScript flags any remaining Howler calls on `player`, because they no longer exist on `AudioSound`.
+
+## Breaking changes
+
+### The `player` escape hatch
+
+`player` is now an [`AudioSound`](/docs/audio-sound) instead of a Howler `Howl`. Instead of Howler's combined
+getter/setter methods, AudioSound has plain properties for reading and methods for changing:
+
+| v4 (`Howl`) | v5 (`AudioSound`) |
+| --- | --- |
+| `player.playing()` | `player.isPlaying` |
+| `player.seek()` | `player.position` |
+| `player.seek(seconds)` | `player.seek(seconds)` |
+| `player.duration()` | `player.duration` |
+| `player.state()` | `player.state` |
+| `player.volume()` | `player.volume` |
+| `player.volume(value)` | `player.setVolume(value)` |
+| `player.mute()` | `player.muted` |
+| `player.mute(muted)` | `player.setMuted(muted)` |
+| `player.rate()` | `player.rate` |
+| `player.rate(value)` | `player.setRate(value)` |
+| `player.loop()` | `player.loop` |
+| `player.loop(loop)` | `player.setLoop(loop)` |
+| `play()`, `pause()`, `stop()`, `fade()`, `unload()` | unchanged |
+| `on()`, `once()`, `off()` | same names; see [Events](#events) |
+
+To type a variable holding the player, replace `Howl` with `AudioSound`:
+
+```tsx
+import type { AudioSound } from "react-use-audio-player"
+
+function Visualizer({ player }: { player: AudioSound | null }) {
+    // ...
+}
+```
+
+A bonus of the new design: changes made through `player` are always reflected in the hook's state. In v4,
+calling Howler methods directly could leave the state out of date.
+
+### Events
+
+Event names are the same, with two differences:
+
+- **Listener arguments.** Howler passed a sound id as the first argument of every listener. AudioSound passes something
+  useful instead: `seek` receives the new position, `volume` the new volume, `loaderror` and `playerror` an
+  [`AudioError`](/docs/audio-sound#audioerror), and so on. Listeners that take no arguments need no change.
+- **Return value.** `on` and `once` return a function that removes the listener, rather than the sound. This makes
+  cleanup in effects simple, but calls can no longer be chained.
+
+```tsx
+// v4
+player.on("loaderror", (id, error) => console.error(error))
+
+// v5
+useEffect(() => {
+    if (!player) return
+    return player.on("loaderror", (error) => console.error(error.cause))
+}, [player])
+```
+
+### Howler features that are gone
+
+v4 never supported these through the hook, but they were reachable through `player`:
+
+- **Sound ids.** A player holds one sound, so there is nothing to identify. Drop id arguments.
+- **Sprites** (several clips in one file). Load each clip as its own file, or seek to the clip's start.
+- **Spatial audio** (`pos`, `orientation`, `stereo`, `pannerAttr`).
+- **The global `Howler` object** and Howl internals such as `_sounds` and `_html5`.
+
+If you need any of these, you can install `howler` alongside v5 and use it directly.
+
+### howler is no longer installed
+
+If your code imports `howler` itself and worked because this package installed it, add it to your own dependencies:
+
+```bash
+npm install howler
+```
+
+### ES modules only
+
+The package no longer includes a CommonJS build. If you use `import` with a bundler or framework such as Vite, Next.js
+or webpack 5, there is nothing to change.
+
+- **`require()` in Node** works from Node 20.19 and 22.12, which can load ES modules that way. On older versions, use
+  `import` instead.
+- **TypeScript** projects that compile to CommonJS with the `node16` or `nodenext` module setting get error TS1479.
+  Use `nodenext` with TypeScript 5.8 or newer. The `bundler` setting is unaffected.
+- **Jest** runs tests as CommonJS by default and does not transform packages in `node_modules`, so it fails on the
+  package with a syntax error. Tell it to transform this one (this needs a transformer that handles JavaScript, such as
+  the default `babel-jest` with `@babel/preset-env`):
+
+```js
+// jest.config.js
+module.exports = {
+    transformIgnorePatterns: ["/node_modules/(?!react-use-audio-player/)"]
+}
+```
+
+### Bundling to CommonJS
+
+You can still bundle your project to CommonJS. When a bundler includes this package in its output, it converts the
+ES module for you. Browser apps are normally bundled this way, so they need no change.
+
+Problems start when the package is left **external**, meaning the output still contains
+`require("react-use-audio-player")`. That is common in server-side rendering builds and libraries. On Node versions
+before 20.19 or 22.12, the output then fails with `ERR_REQUIRE_ESM`. Either upgrade Node, or tell your build tool to
+include the package:
+
+| Tool | When the package is left external | Fix |
+| --- | --- | --- |
+| webpack | You use `webpack-node-externals` | `allowlist: ["react-use-audio-player"]` |
+| Vite | Server builds (`build.ssr`) | `ssr: { noExternal: ["react-use-audio-player"] }` |
+| tsup | It's in your `dependencies` or `peerDependencies` | `noExternal: ["react-use-audio-player"]` |
+| esbuild | You use `--packages=external` | Use `--external:<name>` flags instead |
+| Rollup | It's listed in `external`, or you don't use `@rollup/plugin-node-resolve` | Remove it from `external` and add the plugin |
+
+Keep `react` and `react-dom` external if they were before, so that your app doesn't end up with two copies of React.
+
+If you don't use a bundler, load the package with a dynamic import, which works from CommonJS in every supported
+version of Node:
+
+```js
+const { useAudioPlayer } = await import("react-use-audio-player")
+```
+
+In TypeScript, `"module": "commonjs"` turns `import()` back into `require()`, so this only works with a module setting that keeps it,
+such as `node16` or `nodenext`.
+
+If you publish a library that depends on this package, prefer shipping an ES module build too, so that apps using your
+library can share one copy of the player context.
+
+### webpack 4
+
+v5 doesn't build with webpack 4 out of the box: webpack 4 can't parse the package's ES2020 syntax. Upgrade to webpack 5
+if you can. Otherwise, have Babel compile the package too (needs `babel-loader` and `@babel/preset-env`):
+
+```js
+// webpack.config.js
+module.exports = {
+    module: {
+        rules: [
+            {
+                test: /\.js$/,
+                include: /node_modules\/react-use-audio-player/,
+                use: {
+                    loader: "babel-loader",
+                    options: {
+                        // an older target makes Babel convert the syntax webpack 4 can't parse
+                        presets: [["@babel/preset-env", { targets: { chrome: "60" } }]]
+                    }
+                }
+            }
+        ]
+    }
+}
+```
+
+If neither is an option, stay on v4, which works with webpack 4 unchanged.
+
+### Modern browsers only
+
+The package is compiled for ES2020, which every browser supporting the Web Audio API understands. Internet Explorer
+and other very old browsers are not supported.
+
+## Renamed option
+
+The `html5` load option is now called `stream`, which says what it does: start playing while the audio downloads.
+`html5` still works as a deprecated alias, so this is not breaking. See [Streaming](/docs/streaming) for when to use it.
+
+```tsx
+// v4
+load(url, { html5: true })
+
+// v5
+load(url, { stream: true })
+```
+
+The `format` option is no longer needed for URLs without a file extension. See [Formats](/docs/loading-audio#formats).
+
+## Behavior changes
+
+These are fixes and improvements rather than API changes, but you may notice them:
+
+| | v4 | v5 |
+| --- | --- | --- |
+| After a load error | `isLoading` stayed `true` | `isUnloaded` is `true`, alongside `error` |
+| Streamed audio blocked by the browser's autoplay rules | `error` was set | playback starts on the user's first interaction, as it always did for regular sounds |
+| `cleanup()` | released the sound, but left the old state | also resets every state value |
+| Muting during a fade | ended the fade | the fade continues, silently |
+| Pausing during a fade | ended the fade, but `volume` kept an in-between value | ends the fade, and `volume` is its target |
+| Controls used while the audio loads (`play`, `pause`, `seek`, `setVolume`, ...) | had no effect, except looping | take effect |
+| `setVolume` outside `0` to `1` | ignored | uses the nearest valid volume |
+| `seek` to a negative position | ignored | goes to the start |
+| `setRate(0)` | broke playback | ignored |
+| `onpause` when `pause` is called while nothing is playing | called | not called |
+| Two hooks loading the same file | only the first hook's callbacks were called | each hook's callbacks are called |
+| Changing the volume while muted, with `html5` | the old volume was used after unmuting | the new volume is used |
+| Muting a player, with `html5` | could also silence players created later | only affects that player |
+| Paused or resumed from outside the app (headphones, OS media keys) | the state didn't notice | the state updates |
+| Control functions such as `play` | new on every render | stable across renders |
+
+## Getting help
+
+If something isn't covered here, [open an issue on GitHub](https://github.com/E-Kuerschner/useAudioPlayer/issues).

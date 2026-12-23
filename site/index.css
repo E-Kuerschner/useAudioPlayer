@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Design tokens. Every color in the site comes from these variables (via tailwind.config.js),
+ * so light and dark themes stay consistent across all components.
+ */
+@layer base {
+    :root {
+        --background: 240 20% 98%;
+        --foreground: 240 15% 10%;
+        --card: 0 0% 100%;
+        --card-foreground: 240 15% 10%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 240 15% 10%;
+        --primary: 252 83% 58%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 240 14% 94%;
+        --secondary-foreground: 240 15% 15%;
+        --muted: 240 14% 95%;
+        --muted-foreground: 240 6% 42%;
+        --accent: 252 90% 96%;
+        --accent-foreground: 252 60% 40%;
+        --destructive: 0 72% 51%;
+        --destructive-foreground: 0 0% 100%;
+        --success: 152 60% 36%;
+        --border: 240 12% 89%;
+        --input: 240 12% 86%;
+        --ring: 252 83% 58%;
+        --radius: 0.75rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --background: 240 18% 7%;
+            --foreground: 240 10% 94%;
+            --card: 240 16% 10%;
+            --card-foreground: 240 10% 94%;
+            --popover: 240 16% 10%;
+            --popover-foreground: 240 10% 94%;
+            --primary: 252 90% 70%;
+            --primary-foreground: 240 30% 8%;
+            --secondary: 240 12% 16%;
+            --secondary-foreground: 240 10% 94%;
+            --muted: 240 12% 14%;
+            --muted-foreground: 240 6% 64%;
+            --accent: 252 40% 20%;
+            --accent-foreground: 252 90% 85%;
+            --destructive: 0 70% 60%;
+            --destructive-foreground: 0 0% 100%;
+            --success: 152 55% 52%;
+            --border: 240 10% 18%;
+            --input: 240 10% 22%;
+            --ring: 252 90% 70%;
+        }
+    }
+
+    * {
+        @apply border-border;
+    }
+
+    html {
+        color-scheme: light dark;
+    }
+
+    body {
+        @apply min-h-screen bg-background text-foreground antialiased;
+        font-feature-settings: "cv11", "ss01";
+    }
+}
+
+/* Syntax highlighting (Shiki dual themes, generated at build time).
+   Kept outside @layer: Tailwind would purge it, since the classes only exist in generated output. */
+.shiki,
+.shiki span {
+    color: var(--shiki-light);
+    background-color: transparent !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    .shiki,
+    .shiki span {
+        color: var(--shiki-dark);
+    }
+}
+
+html {
+    scroll-padding-top: 5rem;
+}

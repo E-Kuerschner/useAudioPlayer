@@ -1,0 +1,23 @@
+Browsers don't let a page make sound until the user has interacted with it, for example with a click, a tap or a
+key press. This prevents sites from blaring audio the moment they open.
+
+## What the player does
+
+If you call `play()`, or load with `autoplay: true`, before the user has interacted with the page, the player waits.
+Playback starts by itself on their first click, tap or key press anywhere on the page. Nothing is lost and you don't
+need to call `play()` again.
+
+While it waits, `isPlaying` stays `false`, because no sound is playing yet. Your UI keeps showing a play button,
+which is usually exactly what you want: clicking it is the interaction that starts the audio.
+
+Once the user has interacted with the page, autoplay works normally for the rest of the visit.
+
+## Designing around it
+
+- **Start audio from a user action** when you can, such as a play button or picking a track. It always works.
+- **Don't treat a blocked autoplay as an error.** The player does not set `error` for it.
+- **Show what is about to happen.** If audio should start on arrival, a visible play button or "tap to listen"
+  hint makes the first interaction obvious.
+
+Browsers loosen these rules for sites the user visits often, so you may not see the delay in your own testing.
+Try a private window to experience what a new visitor gets.

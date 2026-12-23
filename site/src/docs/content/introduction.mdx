@@ -1,0 +1,45 @@
+From React's point of view, audio is a side effect: it plays on its own schedule, outside the component lifecycle.
+Keeping buttons, progress bars and labels in sync with it is surprisingly fiddly.
+`react-use-audio-player` does that work for you. You get the current state of a sound as plain values,
+plus functions to control it, and your components re-render whenever the audio changes.
+
+You bring the UI. There are no components or styles to override, so the player can look like anything.
+
+## Installation
+
+```bash
+npm install react-use-audio-player
+```
+
+React 18 or newer is required. There are no other dependencies: audio is played with the browser's built-in
+[Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), which every modern browser supports.
+
+## Your first player
+
+Pass the URL of an audio file to `useAudioPlayer` and use what it returns:
+
+```tsx
+import { useAudioPlayer } from "react-use-audio-player"
+
+function PlayButton() {
+    const { togglePlayPause, isPlaying, isReady } = useAudioPlayer("/song.mp3")
+
+    return (
+        <button onClick={togglePlayPause} disabled={!isReady}>
+            {isPlaying ? "Pause" : "Play"}
+        </button>
+    )
+}
+```
+
+The file starts loading when the component mounts. `isReady` becomes `true` once it can be played, and
+`isPlaying` flips every time playback starts or stops, whatever started or stopped it.
+When the component unmounts, the audio is stopped and released automatically.
+
+## Where to go next
+
+- [Core concepts](/docs/core-concepts) explains how players, state and controls fit together.
+- [useAudioPlayer](/docs/use-audio-player) covers loading audio on demand instead of on mount.
+- [Sharing a player](/docs/sharing-a-player) shows how to control one sound from many components.
+- The [AudioPlayer reference](/docs/audio-player) lists every value and function the hook returns.
+- Upgrading from v4? Read [Migrating to v5](/docs/migrating-to-v5).

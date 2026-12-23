@@ -1,48 +1,85 @@
-# Welcome!
+# react-use-audio-player
 
-This is a yarn v4 monorepo that primarily manages the [**react-use-audio-player**](https://www.npmjs.com/package/react-use-audio-player) package, which helps React developers better control sound in their web applications.
+A React hook for building custom audio controls. It keeps your components in sync with playback, using a small,
+dependency-free engine built on the browser's Web Audio API.
 
 ![Version](https://img.shields.io/npm/v/react-use-audio-player)
 ![CI](https://github.com/E-Kuerschner/useAudioPlayer/actions/workflows/CI.yml/badge.svg)
-![npm bundle size](https://img.shields.io/bundlephobia/min/react-use-audio-player)
+![npm bundle size](https://img.shields.io/bundlephobia/minzip/react-use-audio-player)
 <a href="https://buymeacoffee.com/erichk" title="Donate to this project using Buy Me A Coffee"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg" alt="Buy Me A Coffee donate button" /></a>
 
-```bash
-yarn add react-use-audio-player
+**[Documentation](https://e-kuerschner.github.io/useAudioPlayer/docs/introduction)** ·
+**[Demos](https://e-kuerschner.github.io/useAudioPlayer/demos)** ·
+**[Migrating to v5](https://e-kuerschner.github.io/useAudioPlayer/docs/migrating-to-v5)**
 
+## Install
+
+```bash
 npm install react-use-audio-player
 ```
 
-#### For complete package documentation, see the [package README](/packages/react-use-audio-player/README.md)
+Requires React 18 or newer.
 
-## Monorepo Setup
+## Example
 
-In order to contribute to the project, build the package locally, or run the demo applications, you will need to make sure your environment is set up correctly.
+```tsx
+import { useAudioPlayer } from "react-use-audio-player"
 
-I recommend using [NVM](https://github.com/nvm-sh/nvm) to make sure you use the correct NodeJS version.
+function PlayButton() {
+    const { togglePlayPause, isPlaying, isReady } = useAudioPlayer("/song.mp3")
 
-The repo uses[ _modern_ Yarn](https://yarnpkg.com/getting-started/install) which requires one to enable _corepack_ on their NodeJS installation. 
-This feature is only available on newer releases which is why it is important to use the established NodeJS version in the `.nvmrc` file.
+    return (
+        <button onClick={togglePlayPause} disabled={!isReady}>
+            {isPlaying ? "Pause" : "Play"}
+        </button>
+    )
+}
+```
 
-1. `git clone` the repository
-2. `cd useAudioPlayer`
-3. `nvm use`
-4. `corepack enable`
-5. `yarn install`
+## Features
 
-## Examples
+- **State that stays in sync**: `isPlaying`, `duration`, `volume`, `isLooping` and more re-render your UI when the audio changes
+- **Bring your own UI**: no components or styles, just state and controls
+- **Load on mount or on demand**: pass a URL to the hook, or call `load(url, options)` later
+- **Share one sound** across components with `AudioPlayerProvider` and `useAudioPlayerContext`
+- **Streaming**: start long files and live radio immediately with `stream: true`
+- **Handles browser autoplay rules**: blocked playback starts on the user's first interaction
+- **Zero dependencies**, written in TypeScript, works with server rendering (including the Next.js App Router) and React StrictMode
 
-You can view example applications using the package in the [demos](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/demos) directory. 
-If you would like to run them yourself please following the following steps:
+## API at a glance
 
-1. Complete the steps in **Monorepo Setup** above
-2. Build the **react-use-audio-player** package locally with - `yarn g:build-package`
-3. `cd` into any of the demo workspaces and run `yarn start`
-4. or leverage `yarn workspace` commands - `yarn workspace [NAME OF DEMO FOLDER] start`
-5. follow terminal output or the demo's README for further assistance
+```tsx
+const {
+    // state
+    src, isUnloaded, isLoading, isReady, isPlaying, isPaused, isStopped,
+    duration, volume, isMuted, rate, isLooping, error,
+    // controls
+    load, play, pause, togglePlayPause, stop, seek, getPosition,
+    setVolume, fade, mute, unmute, toggleMute, setRate,
+    loopOn, loopOff, toggleLoop, cleanup,
+    // escape hatch
+    player
+} = useAudioPlayer()
+```
+
+Every field is described in the [AudioPlayer reference](https://e-kuerschner.github.io/useAudioPlayer/docs/audio-player).
+
+## Upgrading from v4
+
+v5 replaces howler.js with a native engine. For most apps the upgrade is just a version bump. If you use the `player`
+escape hatch or the `html5` option, the included codemod updates your code:
+
+```bash
+npm install react-use-audio-player@5
+npx react-use-audio-player migrate src
+```
+
+See the [migration guide](https://e-kuerschner.github.io/useAudioPlayer/docs/migrating-to-v5) for details.
 
 ## Contributing
 
-Please consider opening an Issue or Feature Request in Github and I will do my best to respond to these in a timely manner.
-However, as a sole contributor, it can often be hard to set aside time to make meaningful changes to the project.
-I will be happy to review and discuss pull requests with anyone who wants to help.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up the project and run the tests.
+
+## License
+
+MIT

@@ -1,0 +1,13 @@
+```tsx
+import { useAudioPlayer } from "react-use-audio-player"
+
+function PlayButton() {
+    const { togglePlayPause, isPlaying } = useAudioPlayer("/song.mp3")
+
+    return (
+        <button onClick={togglePlayPause}>
+            {isPlaying ? "Pause" : "Play"}
+        </button>
+    )
+}
+```

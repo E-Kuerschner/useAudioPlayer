@@ -22,7 +22,7 @@ A clear, concise description of what you expected to happen.
 **Steps To Reproduce:**
 Please take a moment to document clear steps instructing how to reproduce the issue you are experiencing.
 
-For even faster results, please [create a branch](https://github.com/E-Kuerschner/useAudioPlayer/branches) off of `main` and include a minimal example application in [demos](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/demos) that reproduces the issue.
+For even faster results, include a minimal reproduction: a link to an online sandbox (such as StackBlitz or CodeSandbox), or a branch off of `main` with a failing test in [test](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/test).
 
 ```
 1. Go to '...'

@@ -1,0 +1,48 @@
+Some interfaces control one sound from many places: a persistent play bar, a play button on each track in a list,
+a mini player in the header. Give them all the same player with `AudioPlayerProvider` and `useAudioPlayerContext`.
+
+## Setup
+
+Wrap the part of your app that shares the sound in `AudioPlayerProvider`:
+
+```tsx
+import { AudioPlayerProvider } from "react-use-audio-player"
+
+function App() {
+    return (
+        <AudioPlayerProvider>
+            <TrackList />
+            <PlayBar />
+        </AudioPlayerProvider>
+    )
+}
+```
+
+Then call `useAudioPlayerContext()` anywhere inside it. Every caller gets the same player, with the same state
+and controls as [`useAudioPlayer()`](/docs/use-audio-player), including `load`:
+
+```tsx
+import { useAudioPlayerContext } from "react-use-audio-player"
+
+function TrackList() {
+    const { load, src } = useAudioPlayerContext()
+
+    return tracks.map((track) => (
+        <button key={track.url} onClick={() => load(track.url, { autoplay: true })} aria-current={track.url === src}>
+            {track.title}
+        </button>
+    ))
+}
+
+function PlayBar() {
+    const { isPlaying, togglePlayPause } = useAudioPlayerContext()
+
+    return <button onClick={togglePlayPause}>{isPlaying ? "Pause" : "Play"}</button>
+}
+```
+
+## Things to know
+
+- The sound lives as long as the provider. It keeps playing while you navigate, as long as the provider stays mounted.
+- Calling `useAudioPlayerContext` outside a provider throws an error that names the missing provider.
+- A provider holds one player. For several independent sounds, use several providers or `useAudioPlayer` in each component.

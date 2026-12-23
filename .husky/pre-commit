@@ -1,1 +1,1 @@
-yarn constraints && yarn lint-all
+yarn lint-all
