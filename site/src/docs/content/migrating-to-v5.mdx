@@ -2,10 +2,11 @@ Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine 
 Web Audio API. The package now has no dependencies at all.
 
 **For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
-`useAudioPlayerContext` works as before. Upgrades need attention in two cases:
+`useAudioPlayerContext` works as before. Upgrades need attention in three cases:
 
 1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
 2. You import `howler` yourself, relying on this package to install it.
+3. You load the package with `require()`, or run tests with Jest. It is now [published as ES modules only](#es-modules-only).
 
 ## Upgrade steps
 
@@ -126,6 +127,26 @@ If your code imports `howler` itself and worked because this package installed i
 
 ```bash
 npm install howler
+```
+
+### ES modules only
+
+The package no longer includes a CommonJS build. If you use `import` with a bundler or framework such as Vite, Next.js
+or webpack 5, there is nothing to change.
+
+- **`require()` in Node** works from Node 20.19 and 22.12, which can load ES modules that way. On older versions, use
+  `import` instead.
+- **TypeScript** projects that compile to CommonJS with the `node16` or `nodenext` module setting get error TS1479.
+  Use `nodenext` with TypeScript 5.8 or newer. The `bundler` setting is unaffected.
+- **Jest** runs tests as CommonJS by default and does not transform packages in `node_modules`, so it fails on the
+  package with a syntax error. Tell it to transform this one (this needs a transformer that handles JavaScript, such as
+  the default `babel-jest` with `@babel/preset-env`):
+
+```js
+// jest.config.js
+module.exports = {
+    transformIgnorePatterns: ["/node_modules/(?!react-use-audio-player/)"]
+}
 ```
 
 ### Modern browsers only

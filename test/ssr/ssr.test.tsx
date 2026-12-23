@@ -51,10 +51,8 @@ describe("server rendering", () => {
         expect(renderToString(<HydrationApp src="/song.wav" />)).toBe(SERVER_HTML)
     })
 
-    it("marks the built bundles as client code for React Server Components", async () => {
-        for (const file of ["index.js", "index.cjs"]) {
-            const code = await readFile(path.resolve(__dirname, "../../dist", file), "utf8")
-            expect(code.startsWith('"use client";'), file).toBe(true)
-        }
+    it("marks the built bundle as client code for React Server Components", async () => {
+        const code = await readFile(path.resolve(__dirname, "../../dist/index.js"), "utf8")
+        expect(code.startsWith('"use client";')).toBe(true)
     })
 })

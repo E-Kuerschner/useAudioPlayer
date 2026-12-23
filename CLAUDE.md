@@ -66,7 +66,7 @@ The package source has a simple but effective architecture:
 
 ### Build System
 
-- Uses `tsup` (`tsup.config.ts`) to build the library (ESM/CJS + declarations) and the CLI (`dist/cli/migrate.js`, exposed as the package `bin`)
+- Uses `tsup` (`tsup.config.ts`) to build the library (ESM only, plus declarations) and the CLI (`dist/cli/migrate.js`, exposed as the package `bin`)
 - TypeScript is used for type checking (not ESLint)
 - Builds to `dist/` with source maps and minification
 

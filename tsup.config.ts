@@ -4,7 +4,7 @@ export default defineConfig([
     {
         // the library
         entry: ["src/index.ts"],
-        format: ["esm", "cjs"],
+        format: ["esm"],
         dts: true,
         sourcemap: true,
         minify: true,
