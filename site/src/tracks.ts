@@ -4,11 +4,11 @@ export const asset = (file: string) => `${import.meta.env.BASE_URL}${file}`
 export type Track = { id: string; title: string; url: string }
 
 export const tracks: Track[] = [
-    { id: "baby_seal", title: "Baby Seal", url: asset("baby_seal.m4a") },
-    { id: "jam_2", title: "Jam No. 2", url: asset("jam_2.m4a") },
-    { id: "jam_4", title: "Jam No. 4", url: asset("jam_4.m4a") },
-    { id: "jam_8", title: "Jam No. 8", url: asset("jam_8.m4a") },
-    { id: "jam_10", title: "Jam No. 10", url: asset("jam_10.m4a") }
+    { id: "track-1", title: "Track 1", url: asset("track-1.m4a") },
+    { id: "track-2", title: "Track 2", url: asset("track-2.m4a") },
+    { id: "track-3", title: "Track 3", url: asset("track-3.m4a") },
+    { id: "track-4", title: "Track 4", url: asset("track-4.m4a") },
+    { id: "track-5", title: "Track 5", url: asset("track-5.m4a") }
 ]
 
 /** A track whose file does not exist, used to demonstrate error handling */
