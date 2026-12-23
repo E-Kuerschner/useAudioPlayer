@@ -42,11 +42,14 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 
 - The package is marked `"use client"`, so `AudioPlayerProvider` can be used in React Server Components such as a Next.js App Router layout (previously the build failed with `createContext is not a function`)
 - `cleanup()` resets the state, as documented
+- Controls used while the audio is still loading (`play`, `pause`, `seek`, `setVolume`, ...) are no longer lost
+- With `html5`, a volume set while muted is kept after unmuting, and muting one player no longer silences players created later
 - Unloading one player no longer removes event listeners belonging to another player sharing the same src
 - Components only rerender when the snapshot actually changes
 
 ### Other
 
+- Acceptance tests in `test/acceptance` run against both the published v4 package and v5, checking the actual sound output
 - Cypress integration tests replaced with Vitest browser-mode tests run in headless Chromium (`yarn workspace react-use-audio-player test`)
 
 ## 4.0.2 (2025-03-16)

@@ -2,7 +2,8 @@ Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine 
 Web Audio API. The package now has no dependencies at all.
 
 **For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
-`useAudioPlayerContext` works as before. Upgrades need attention in four cases:
+`useAudioPlayerContext` works as before. The same [acceptance tests](https://github.com/E-Kuerschner/useAudioPlayer/tree/main/test/acceptance)
+run in a real browser against both v4 and v5, and check the sound that comes out as well as the state. Upgrades need attention in four cases:
 
 1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
 2. You import `howler` yourself, relying on this package to install it.
@@ -241,6 +242,15 @@ These are fixes and improvements rather than API changes, but you may notice the
 | Streamed audio blocked by the browser's autoplay rules | `error` was set | playback starts on the user's first interaction, as it always did for regular sounds |
 | `cleanup()` | released the sound, but left the old state | also resets every state value |
 | Muting during a fade | ended the fade | the fade continues, silently |
+| Pausing during a fade | ended the fade, but `volume` kept an in-between value | ends the fade, and `volume` is its target |
+| Controls used while the audio loads (`play`, `pause`, `seek`, `setVolume`, ...) | had no effect, except looping | take effect |
+| `setVolume` outside `0` to `1` | ignored | uses the nearest valid volume |
+| `seek` to a negative position | ignored | goes to the start |
+| `setRate(0)` | broke playback | ignored |
+| `onpause` when `pause` is called while nothing is playing | called | not called |
+| Two hooks loading the same file | only the first hook's callbacks were called | each hook's callbacks are called |
+| Changing the volume while muted, with `html5` | the old volume was used after unmuting | the new volume is used |
+| Muting a player, with `html5` | could also silence players created later | only affects that player |
 | Paused or resumed from outside the app (headphones, OS media keys) | the state didn't notice | the state updates |
 | Control functions such as `play` | new on every render | stable across renders |
 

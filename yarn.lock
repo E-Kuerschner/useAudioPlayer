@@ -3382,6 +3382,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"howler@npm:^2.2.3":
+  version: 2.2.4
+  resolution: "howler@npm:2.2.4"
+  checksum: 10c0/74a295f56fd9b2abce122b27ed12c33fa195fb8a76832803e92d8e462a1eca803b55f44c14db052211d0cfab85c7c5249664c68d95bbbc16c775fac73866c6ef
+  languageName: node
+  linkType: hard
+
 "html-void-elements@npm:^3.0.0":
   version: 3.0.0
   resolution: "html-void-elements@npm:3.0.0"
@@ -5156,6 +5163,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-use-audio-player-v4@npm:react-use-audio-player@4.0.2":
+  version: 4.0.2
+  resolution: "react-use-audio-player@npm:4.0.2"
+  dependencies:
+    howler: "npm:^2.2.3"
+  peerDependencies:
+    react: ">=18.0.0"
+  checksum: 10c0/41441c553903e077c3c1b27dc7632618ca70bcda366bd140d6aa37a8aa4fbf585e1dde1dc58e2a51345ed8dd90a9118631955744636ccebfa2d534626f8d5424
+  languageName: node
+  linkType: hard
+
 "react-use-audio-player@workspace:.":
   version: 0.0.0-use.local
   resolution: "react-use-audio-player@workspace:."
@@ -5169,6 +5187,7 @@ __metadata:
     prettier: "npm:^3.4.2"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
+    react-use-audio-player-v4: "npm:react-use-audio-player@4.0.2"
     tsup: "npm:^8.3.5"
     typescript: "npm:^5.7.3"
     vite: "npm:^6.4.1"

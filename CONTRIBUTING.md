@@ -48,6 +48,24 @@ yarn build
 yarn test
 ```
 
+### Acceptance tests
+
+`test/acceptance` describes what users of the package can rely on, and checks the sound that reaches the speakers as well
+as the hook's state. The same files run against two versions, as separate Vitest projects:
+
+- **v4**: the published package, installed as `react-use-audio-player-v4`. Passing here proves the tests describe v4 correctly.
+- **v5**: the code in `src/`. Passing here proves the behavior was kept.
+
+Both are part of `yarn test`. To run one side:
+
+```bash
+yarn vitest run --project 'acceptance-v4*'
+yarn vitest run --project 'acceptance-v5*'
+```
+
+Where v5 is meant to differ, `changes.test.tsx` and `autoplay.test.tsx` state the expected result for each version.
+Keep these in step with "Behavior changes" in the migration guide.
+
 ## Website
 
 `site/` is deployed to GitHub Pages on every push to `main` by `.github/workflows/deploy-site.yml`.

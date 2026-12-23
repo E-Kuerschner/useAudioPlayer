@@ -8,6 +8,8 @@
         // tsup handles the module resolution and outputs so can use full modern features in TS
         "module": "esnext",
         "moduleResolution": "Bundler",
+        // the acceptance tests import the package by name so they can also run against v4
+        "paths": { "react-use-audio-player": ["./src/index.ts"] },
         "verbatimModuleSyntax": true,
         "esModuleInterop": true,
         "strict": true,
