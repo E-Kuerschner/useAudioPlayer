@@ -1,3 +1,5 @@
+import { FetchBlockedError } from "./errors"
+
 interface Entry {
     readonly buffer: Promise<AudioBuffer>
     readonly abort: AbortController
@@ -15,7 +17,10 @@ interface Entry {
 class AudioBufferRegistry {
     private readonly entries = new Map<string, Entry>()
 
-    public acquire(src: string, context: BaseAudioContext): Promise<AudioBuffer> {
+    public acquire(
+        src: string,
+        context: BaseAudioContext
+    ): Promise<AudioBuffer> {
         const existing = this.entries.get(src)
         if (existing) {
             existing.references += 1
@@ -54,7 +59,11 @@ class AudioBufferRegistry {
         context: BaseAudioContext,
         signal: AbortSignal
     ): Promise<AudioBuffer> {
-        const response = await fetch(src, { signal })
+        const response = await fetch(src, { signal }).catch(
+            (error: unknown) => {
+                throw signal.aborted ? error : new FetchBlockedError(src, error)
+            }
+        )
         if (!response.ok) {
             throw new Error(
                 `Request for ${src} failed with status ${response.status}`

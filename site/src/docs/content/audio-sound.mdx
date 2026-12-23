@@ -27,7 +27,7 @@ Changes made through the sound are reflected in the player's state, so the two n
 | `muted` | `boolean` | Muted |
 | `rate` | `number` | Playback rate |
 | `loop` | `boolean` | Looping |
-| `engineKind` | `"buffer" \| "stream"` | `"stream"` when loaded with `stream: true`, otherwise `"buffer"` |
+| `engineKind` | `"buffer" \| "stream"` | `"stream"` when loaded with `stream: true` or from [another domain without CORS headers](/docs/loading-audio#cross-origin-files), otherwise `"buffer"` |
 
 ## Methods
 

@@ -42,6 +42,8 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 
 - The package is marked `"use client"`, so `AudioPlayerProvider` can be used in React Server Components such as a Next.js App Router layout (previously the build failed with `createContext is not a function`)
 - `cleanup()` resets the state, as documented
+- Controls used while the audio is still loading (`play`, `pause`, `seek`, `setVolume`, ...) are no longer lost
+- With `html5`, a volume set while muted is kept after unmuting, and muting one player no longer silences players created later
 - Unloading one player no longer removes event listeners belonging to another player sharing the same src
 - Components only rerender when the snapshot actually changes
 

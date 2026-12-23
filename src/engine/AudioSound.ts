@@ -1,7 +1,7 @@
 import { canPlayFormat, resolveFormat } from "./codecs"
 import { createPlaybackEngine } from "./createPlaybackEngine"
 import { clamp, isBrowser } from "./environment"
-import { AudioError } from "./errors"
+import { AudioError, FetchBlockedError } from "./errors"
 import { EventEmitter } from "./EventEmitter"
 import { LinearRamp } from "./LinearRamp"
 import type {
@@ -69,11 +69,10 @@ const validRate = (rate: number | undefined): rate is number =>
  */
 export class AudioSound extends EventEmitter<AudioSoundEvents> {
     public readonly src: string
-    /** How the audio is fed into the Web Audio graph: decoded `buffer` or progressive `stream` */
-    public readonly engineKind: PlaybackEngineKind
 
     private readonly format: string | null
-    private readonly engine: PlaybackEngine
+    private readonly delegate: PlaybackEngineDelegate
+    private engine: PlaybackEngine
     private readonly settings: EngineSettings
     private loadStateValue: LoadState = "unloaded"
     private playRequested: boolean
@@ -85,7 +84,6 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
     constructor(options: AudioSoundOptions) {
         super()
         this.src = options.src
-        this.engineKind = options.stream ? "stream" : "buffer"
         this.format = resolveFormat(options.src, options.format)
         this.playRequested = options.autoplay ?? false
         this.settings = {
@@ -95,7 +93,7 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
             loop: options.loop ?? false
         }
 
-        const delegate: PlaybackEngineDelegate = {
+        this.delegate = {
             onEnded: () => {
                 this.playRequested = false
                 this.emit("end")
@@ -114,10 +112,10 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
         }
 
         this.engine = createPlaybackEngine(
-            this.engineKind,
+            options.stream ? "stream" : "buffer",
             this.src,
             this.settings,
-            delegate
+            this.delegate
         )
 
         // nothing can be loaded during server side rendering
@@ -125,6 +123,11 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
     }
 
     // ----- state -----
+
+    /** How the audio is played: decoded up front (`buffer`) or while it downloads (`stream`) */
+    public get engineKind(): PlaybackEngineKind {
+        return this.engine.kind
+    }
 
     public get state(): LoadState {
         return this.loadStateValue
@@ -323,7 +326,7 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
                     `This browser cannot play the "${this.format}" format`
                 )
             }
-            await this.engine.load()
+            await this.loadEngine()
         } catch (error) {
             if (this.disposed) return
             this.loadStateValue = "unloaded"
@@ -344,6 +347,26 @@ export class AudioSound extends EventEmitter<AudioSoundEvents> {
         if (this.playRequested) {
             this.playRequested = false
             this.play()
+        }
+    }
+
+    private async loadEngine() {
+        try {
+            await this.engine.load()
+        } catch (error) {
+            if (this.disposed || !(error instanceof FetchBlockedError)) {
+                throw error
+            }
+            // Most likely a cross-origin server without CORS headers. The page may not read such a file,
+            // but a media element may still play it. A genuinely unreachable file simply fails again.
+            this.engine.dispose()
+            this.engine = createPlaybackEngine(
+                "stream",
+                this.src,
+                this.settings,
+                this.delegate
+            )
+            await this.engine.load()
         }
     }
 

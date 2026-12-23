@@ -14,6 +14,14 @@ export class AudioError extends Error {
     }
 }
 
+/** The browser could not complete a request at all: the server is unreachable or does not allow it (CORS) */
+export class FetchBlockedError extends Error {
+    constructor(src: string, cause: unknown) {
+        super(`Request for ${src} was blocked or failed`, { cause })
+        this.name = "FetchBlockedError"
+    }
+}
+
 /** Browsers reject media playback with a NotAllowedError when it was not started by a user gesture */
 export const isAutoplayBlocked = (error: unknown): boolean =>
     error instanceof DOMException && error.name === "NotAllowedError"

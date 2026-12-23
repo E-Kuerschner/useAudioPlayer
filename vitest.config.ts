@@ -14,7 +14,21 @@ export default defineConfig({
                 test: {
                     name: "browser",
                     include: ["test/**/*.test.{ts,tsx}"],
-                    exclude: ["test/cli/**", "test/ssr/**"],
+                    exclude: ["test/autoplay.test.ts", "test/cli/**", "test/ssr/**"],
+                    browser: {
+                        enabled: true,
+                        headless: true,
+                        provider: playwright(),
+                        instances: [{ browser: "chromium" }]
+                    }
+                }
+            },
+            {
+                // the browser remembers clicks from earlier test files, so this needs a browser of its own
+                extends: true,
+                test: {
+                    name: "browser-autoplay",
+                    include: ["test/autoplay.test.ts"],
                     browser: {
                         enabled: true,
                         headless: true,
