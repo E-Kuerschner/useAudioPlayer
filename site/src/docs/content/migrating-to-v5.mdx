@@ -2,11 +2,12 @@ Version 5 replaces [howler.js](https://howlerjs.com/) with a small audio engine 
 Web Audio API. The package now has no dependencies at all.
 
 **For most apps nothing changes.** Every state value, control and load option of `useAudioPlayer` and
-`useAudioPlayerContext` works as before. Upgrades need attention in three cases:
+`useAudioPlayerContext` works as before. Upgrades need attention in four cases:
 
 1. You use the [`player` escape hatch](#the-player-escape-hatch). It used to be a Howler `Howl` and is now an `AudioSound`.
 2. You import `howler` yourself, relying on this package to install it.
 3. You load the package with `require()`, or run tests with Jest. It is now [published as ES modules only](#es-modules-only).
+4. You bundle to CommonJS and leave dependencies out of the bundle, or you still use webpack 4. See [Bundling to CommonJS](#bundling-to-commonjs) and [webpack 4](#webpack-4).
 
 ## Upgrade steps
 
@@ -148,6 +149,67 @@ module.exports = {
     transformIgnorePatterns: ["/node_modules/(?!react-use-audio-player/)"]
 }
 ```
+
+### Bundling to CommonJS
+
+You can still bundle your project to CommonJS. When a bundler includes this package in its output, it converts the
+ES module for you. Browser apps are normally bundled this way, so they need no change.
+
+Problems start when the package is left **external**, meaning the output still contains
+`require("react-use-audio-player")`. That is common in server-side rendering builds and libraries. On Node versions
+before 20.19 or 22.12, the output then fails with `ERR_REQUIRE_ESM`. Either upgrade Node, or tell your build tool to
+include the package:
+
+| Tool | When the package is left external | Fix |
+| --- | --- | --- |
+| webpack | You use `webpack-node-externals` | `allowlist: ["react-use-audio-player"]` |
+| Vite | Server builds (`build.ssr`) | `ssr: { noExternal: ["react-use-audio-player"] }` |
+| tsup | It's in your `dependencies` or `peerDependencies` | `noExternal: ["react-use-audio-player"]` |
+| esbuild | You use `--packages=external` | Use `--external:<name>` flags instead |
+| Rollup | It's listed in `external`, or you don't use `@rollup/plugin-node-resolve` | Remove it from `external` and add the plugin |
+
+Keep `react` and `react-dom` external if they were before, so that your app doesn't end up with two copies of React.
+
+If you don't use a bundler, load the package with a dynamic import, which works from CommonJS in every supported
+version of Node:
+
+```js
+const { useAudioPlayer } = await import("react-use-audio-player")
+```
+
+In TypeScript, `"module": "commonjs"` turns `import()` back into `require()`, so this only works with a module setting that keeps it,
+such as `node16` or `nodenext`.
+
+If you publish a library that depends on this package, prefer shipping an ES module build too, so that apps using your
+library can share one copy of the player context.
+
+### webpack 4
+
+v5 doesn't build with webpack 4 out of the box: webpack 4 can't parse the package's ES2020 syntax. Upgrade to webpack 5
+if you can. Otherwise, have Babel compile the package too (needs `babel-loader` and `@babel/preset-env`):
+
+```js
+// webpack.config.js
+module.exports = {
+    module: {
+        rules: [
+            {
+                test: /\.js$/,
+                include: /node_modules\/react-use-audio-player/,
+                use: {
+                    loader: "babel-loader",
+                    options: {
+                        // an older target makes Babel convert the syntax webpack 4 can't parse
+                        presets: [["@babel/preset-env", { targets: { chrome: "60" } }]]
+                    }
+                }
+            }
+        ]
+    }
+}
+```
+
+If neither is an option, stay on v4, which works with webpack 4 unchanged.
 
 ### Modern browsers only
 

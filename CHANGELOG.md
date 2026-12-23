@@ -15,7 +15,8 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 - `howler` is no longer a dependency. The `player` escape hatch is now an `AudioSound` instead of a `Howl`
   - modern API: getters (`state`, `isPlaying`, `position`, `volume`, ...) and methods (`play`, `seek`, `setVolume`, `setLoop`, ...) instead of Howler's overloaded getter/setter methods
   - `on`/`once`/`off` still work; `on`/`once` return an unsubscribe function, and listeners receive useful values (e.g. `seek` receives the position, `loaderror` receives an `AudioError`) instead of Howler sound ids
-- Published as ES modules only; the CommonJS build is gone. `import` and bundlers are unaffected. `require()` needs Node 20.19+ or 22.12+
+- Published as ES modules only; the CommonJS build is gone. `import` with a current bundler is unaffected. `require()` needs Node 20.19+ or 22.12+, which also applies to CommonJS bundles that leave the package external
+- webpack 4 needs Babel to compile the package, because it can't parse ES2020 syntax. The migration guide has the config
 - Built for ES2020 (previously ES6)
 - After a load error the player reports `isUnloaded: true` instead of being stuck in `isLoading: true`
 - When autoplay is blocked by the browser, streamed playback is deferred until the user's first interaction (matching Web Audio) rather than setting `error`
