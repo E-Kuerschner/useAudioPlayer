@@ -49,7 +49,7 @@ The package now has **zero runtime dependencies**. The hook's state and controls
 
 ### Other
 
-- Cypress integration tests replaced with Vitest browser-mode tests run in headless Chromium (`yarn workspace react-use-audio-player test`)
+- Cypress integration tests replaced with Vitest browser-mode tests run in headless Chromium (`yarn test`)
 
 ## 4.0.2 (2025-03-16)
 
